@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7C5CFF">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/read-excel-file@5.8.8/bundle/read-excel-file.min.js"></script>
+<title>Language Journey — Master Tracker</title>
+<style>
+:root{--bg:#FAF8FF;--surface:#FFFFFF;--card:var(--surface);--border:#E9E4F5;--line:var(--border);--text:#1F1B2D;--text-muted:#6B6585;--muted:var(--text-muted);--primary:#7C5CFF;--primary-soft:#EFEAFF;--accent:var(--primary);--soft:var(--primary-soft);--pink:#FF6B9D;--pink-soft:#FFE8F0;--orange:#FF9F43;--orange-soft:#FFF1E0;--yellow:#FFD23F;--yellow-soft:#FFF7D6;--green:#2ED8A3;--green-soft:#DDFBF0;--blue:#3FA9FF;--blue-soft:#E1F2FF;--red:#FF5C5C;--red-soft:#FFE5E5;--good:var(--green);--warn:var(--orange);--danger:var(--red);--radius:18px}
+@property --progress{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes donut-in{from{--progress:0deg}to{--progress:var(--progress)}}
+:root[data-theme="dark"]{--bg:#14121F;--surface:#1E1B2E;--card:var(--surface);--border:#2E2A45;--line:var(--border);--text:#F3F0FF;--text-muted:#A59FC0;--muted:var(--text-muted);--primary-soft:#302753;--pink-soft:#442737;--orange-soft:#463428;--yellow-soft:#443d24;--green-soft:#203d35;--blue-soft:#20384a;--red-soft:#442729;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.shell{max-width:1200px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:14px}.brand{display:flex;gap:12px;align-items:center}.brand-mark{width:44px;height:44px;border-radius:14px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:800}.muted{color:var(--muted);font-size:13px}h1,h2,h3,p{margin-top:0}h1{font-size:22px;margin-bottom:1px}h2{font-size:17px;margin-bottom:12px}h3{font-size:15px;margin-bottom:8px}
+.actions,.row,.filters,.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.actions{justify-content:flex-end}.btn,.icon{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;transition:.2s ease}.btn:hover,.icon:hover{transform:translateY(-1px);box-shadow:0 6px 18px #1f1b2d12}.btn.primary{background:linear-gradient(135deg,var(--primary),#A78BFA);border-color:transparent;color:#fff}.btn.primary:hover{filter:brightness(1.08)}.btn.danger{color:var(--danger)}.icon{width:38px;height:38px;padding:0}.tabs{border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto;flex-wrap:nowrap}.tabs button{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:10px 13px;white-space:nowrap}.tabs button.on{color:var(--primary);border-color:var(--primary);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:0 8px 24px #2b214608;transition:.2s ease}.card:hover{transform:translateY(-2px);box-shadow:0 12px 28px #2b214612}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}.metric{font-size:28px;font-weight:800;line-height:1.1}.tag{display:inline-flex;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--primary);font-size:12px;font-weight:700}.bar{height:9px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),#A78BFA);animation:grow .45s ease-out}.progress{display:grid;grid-template-columns:110px 1fr 42px;gap:8px;align-items:center;margin:7px 0}
+.filters{padding:12px}.filters input,.filters select{width:auto}input,select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 10px}textarea{min-height:72px;resize:vertical}.field{display:grid;gap:5px;margin-bottom:11px}.field label{font-size:12px;color:var(--muted);font-weight:650}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;font-weight:650}.wide{min-width:1750px}.empty{text-align:center;padding:26px;color:var(--muted)}.notice{border-left:3px solid var(--warn);padding:10px 12px;background:var(--soft);border-radius:9px}.list-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.list-item:first-child{border-top:0}.vocab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vocab-card{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--bg);cursor:pointer;transition:.2s ease}.vocab-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px #2b214612}.vocab-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.vocab-card h3{margin:4px 0}.vocab-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;font-size:12px}.vocab-meta span{color:var(--muted)}.vocab-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}.form-section{border:1px solid var(--line);border-radius:13px;padding:12px;margin-bottom:12px;background:var(--bg)}.form-section legend{padding:0 6px;font-weight:700}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.form-grid .field{margin:0}.language-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.language-fields .field{margin:0}
+.language-card{position:relative}.language-card .priority{position:absolute;right:14px;top:14px}.metric-card.purple{background:var(--primary-soft)}.metric-card.pink{background:var(--pink-soft)}.metric-card.orange{background:var(--orange-soft)}.metric-card.green{background:var(--green-soft)}.metric-card.blue{background:var(--blue-soft)}.metric-card.yellow{background:var(--yellow-soft)}.heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.heat{min-height:55px;border:1px solid var(--line);border-radius:9px;padding:6px;background:var(--bg);font-size:11px}.heat strong{display:block;font-size:13px}.heat.l1{background:var(--green-soft)}.heat.l2{background:color-mix(in srgb,var(--green) 55%,var(--card))}.heat.l3{background:var(--green);color:#102219}.year-heatmap{display:grid;grid-template-columns:repeat(53,minmax(8px,1fr));gap:3px;overflow-x:auto;padding-bottom:6px}.year-heatmap .heat{min-width:8px;min-height:8px;padding:0;border:0;border-radius:3px}.year-heatmap .heat.l1{background:var(--green-soft)}.year-heatmap .heat.l2{background:var(--green)}.year-heatmap .heat.l3{background:var(--primary)}
+.plan{padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);margin:8px 0}.chip{display:inline-flex;padding:3px 8px;border-radius:99px;background:var(--soft);font-size:12px;margin:2px}.todo-row{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.todo-row.done strong{text-decoration:line-through;color:var(--muted)}.todo-input{display:grid;grid-template-columns:1fr 130px auto;gap:8px}.todo-input input,.todo-input select{width:100%}.learning-tree{display:flex;align-items:end;justify-content:center;gap:12px;min-height:150px;padding:12px;background:linear-gradient(135deg,var(--green-soft),var(--yellow-soft));border-radius:14px}.tree-crown{width:88px;height:88px;border-radius:50% 50% 45% 45%;background:linear-gradient(135deg,var(--green),#77d879);position:relative;box-shadow:0 10px 20px #2ed8a333}.tree-crown::before,.tree-crown::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:var(--pink);top:24px;left:18px;box-shadow:32px 18px var(--orange),12px 46px var(--yellow)}.tree-trunk{position:absolute;width:22px;height:60px;background:#8b5a3c;left:33px;top:76px;border-radius:8px}.tree-info{text-align:left}.weekly-task{display:grid;grid-template-columns:minmax(180px,1fr) 130px 130px 100px 90px auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.weekly-task:first-child{border-top:0}.inline-status{width:auto;min-width:104px;padding:5px 7px}
+.task-grid{display:grid;grid-template-columns:repeat(7,minmax(95px,1fr));gap:8px}.task-day{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}.task-day label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}.task-day input{padding:6px}.quick-task{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:8px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:12px}.quick-task .field{margin:0}.preview-summary,.allocation-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border-radius:12px;background:var(--primary-soft);margin-bottom:12px}.preview-summary strong,.allocation-summary strong{display:block}.distribution-list{display:grid;gap:8px;margin:12px 0}.distribution-row{display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}.distribution-row .bar{margin-top:6px}.danger-text{color:var(--danger)}.today-task{border-left:4px solid var(--primary);padding-left:12px}.completed-task{opacity:.72;background:var(--green-soft);border-radius:10px;padding:8px}.completed-task strong{text-decoration:line-through}.review-card{text-align:center;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.review-card #reviewAnswer{text-align:left}.review-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--primary);border-radius:12px;background:var(--primary-soft);margin-bottom:12px}.review-banner strong{color:var(--primary)}.hidden-meaning{filter:blur(7px);user-select:none}.hidden-meaning:hover,.hidden-meaning:focus{filter:none}.mini-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:92px}.mini-chart div{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font-size:11px;color:var(--muted)}.mini-chart i{width:100%;max-width:26px;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--primary),#A78BFA)}.chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));gap:7px;align-items:end;min-height:150px;padding-top:10px}.chart-bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-height:140px;font-size:11px;color:var(--muted);transition:.2s ease}.chart-bar i{width:100%;max-width:34px;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--primary),#A78BFA);transition:height .55s ease,filter .2s ease}.chart-bar:hover i{filter:brightness(1.15);box-shadow:0 5px 12px #7c5cff55}.donut-wrap{display:flex;align-items:center;justify-content:center;gap:18px;min-height:150px}.donut{--progress:0deg;width:126px;height:126px;border-radius:50%;background:conic-gradient(var(--primary) var(--progress),var(--line) 0);display:grid;place-items:center;position:relative;animation:donut-in .65s ease-out}.donut::after{content:"";position:absolute;width:78px;height:78px;border-radius:50%;background:var(--card)}.donut strong{position:relative;z-index:1;font-size:20px}.mini-heatmap{display:grid;grid-template-columns:repeat(53,minmax(5px,1fr));gap:2px;min-height:34px}.mini-heatmap i{display:block;aspect-ratio:1;border-radius:2px;background:var(--line)}.mini-heatmap i.l1{background:var(--green-soft)}.mini-heatmap i.l2{background:var(--green)}.mini-heatmap i.l3{background:var(--primary)}.report-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.report-grid .metric{font-size:22px}.comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.comparison-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.task-grid{display:grid;grid-template-columns:repeat(7,minmax(95px,1fr));gap:8px}.task-day{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}.task-day label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}.task-day input{padding:6px}.quick-task{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:8px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:12px}.quick-task .field{margin:0}.preview-summary,.allocation-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border-radius:12px;background:var(--primary-soft);margin-bottom:12px}.preview-summary strong,.allocation-summary strong{display:block}.distribution-list{display:grid;gap:8px;margin:12px 0}.distribution-row{display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}.distribution-row .bar{margin-top:6px}.danger-text{color:var(--danger)}.today-task{border-left:4px solid var(--primary);padding-left:12px}.completed-task{opacity:.72;background:var(--green-soft);border-radius:10px;padding:8px}.completed-task strong{text-decoration:line-through}.review-card{text-align:center;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.review-card #reviewAnswer{text-align:left}.review-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--primary);border-radius:12px;background:var(--primary-soft);margin-bottom:12px}.review-banner strong{color:var(--primary)}.hidden-meaning{filter:blur(7px);user-select:none}.hidden-meaning:hover,.hidden-meaning:focus{filter:none}.review-tracking{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}.review-tracking div{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.review-tracking strong{display:block;font-size:22px}.review-table{width:100%;border-collapse:collapse}.review-table th,.review-table td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}.review-table th{font-size:12px;color:var(--muted)}.mini-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:92px}.mini-chart div{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font-size:11px;color:var(--muted)}.mini-chart i{width:100%;max-width:26px;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--primary),#A78BFA)}.chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));gap:7px;align-items:end;min-height:150px;padding-top:10px}.chart-bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-height:140px;font-size:11px;color:var(--muted);transition:.2s ease}.chart-bar i{width:100%;max-width:34px;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--primary),#A78BFA);transition:height .55s ease,filter .2s ease}.chart-bar:hover i{filter:brightness(1.15);box-shadow:0 5px 12px #7c5cff55}.donut-wrap{display:flex;align-items:center;justify-content:center;gap:18px;min-height:150px}.donut{--progress:0deg;width:126px;height:126px;border-radius:50%;background:conic-gradient(var(--primary) var(--progress),var(--line) 0);display:grid;place-items:center;position:relative;animation:donut-in .65s ease-out}.donut::after{content:"";position:absolute;width:78px;height:78px;border-radius:50%;background:var(--card)}.donut strong{position:relative;z-index:1;font-size:20px}.mini-heatmap{display:grid;grid-template-columns:repeat(53,minmax(5px,1fr));gap:2px;min-height:34px}.mini-heatmap i{display:block;aspect-ratio:1;border-radius:2px;background:var(--line)}.mini-heatmap i.l1{background:var(--green-soft)}.mini-heatmap i.l2{background:var(--green)}.mini-heatmap i.l3{background:var(--primary)}.report-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.report-grid .metric{font-size:22px}.comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.comparison-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:20}.modal-panel{width:min(680px,100%);max-height:92vh;overflow:auto;background:var(--card);border-radius:20px;padding:18px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.review-answer{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.review-answer button{padding:10px}.loading{opacity:.65;pointer-events:none}.goal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.streak-gradient{background:linear-gradient(135deg,var(--orange-soft),var(--pink-soft));color:#8a3c3c}.insight{border-left:4px solid var(--blue);background:var(--blue-soft);padding:11px;border-radius:10px}.empty-illustration{font-size:38px;margin-bottom:6px}.toast{position:fixed;right:18px;bottom:18px;background:var(--text);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:30;box-shadow:0 10px 30px #0004}@keyframes grow{from{width:0}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:760px){.shell{padding:12px}.top{align-items:flex-start}.top .actions{max-width:54%}.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.two,.three,.todo-input,.weekly-task,.quick-task,.preview-summary,.allocation-summary,.distribution-row,.vocab-grid,.form-grid,.language-fields,.review-tracking{grid-template-columns:1fr}.filters input,.filters select{width:100%}.brand .muted{display:none}.review-answer{grid-template-columns:1fr 1fr}.heatmap{gap:3px}.heat{padding:4px}.heat strong{font-size:11px}.task-grid,.report-grid,.comparison{grid-template-columns:1fr}.chart{overflow-x:auto;grid-template-columns:repeat(31,minmax(28px,1fr))}.donut-wrap{flex-direction:column}.mini-heatmap{grid-template-columns:repeat(26,minmax(5px,1fr))}}
+@media print{body{background:#fff}.tabs,.top .actions,.filters,.btn{display:none!important}.shell{max-width:none;padding:0}.card{break-inside:avoid;box-shadow:none}.grid{display:block}.card{margin-bottom:10px}}
+</style>
+</head>
+<body>
+<div class="shell">
+ <header class="top"><div class="brand"><div class="brand-mark">L</div><div><h1>Language Journey</h1><div class="muted" id="greeting">One tracker · Every language · One journey</div></div></div><div class="actions"><button class="icon" id="theme" title="Đổi giao diện">◐</button><button class="btn" id="export">Xuất dữ liệu</button><button class="btn primary" id="quick">+ Ghi học</button></div></header>
+ <nav class="tabs" id="tabs"></nav><main id="view"></main>
+</div>
+<script>
+const DEFAULT_LANGS=[
+ {id:'english',name:'English',flag:'🇬🇧',color:'#315fbb',level:'B1',target:'B2',priority:1,active:true,customFields:[]},
+ {id:'chinese',name:'Chinese',flag:'🇨🇳',color:'#c85520',level:'HSK2',target:'HSK4',priority:2,active:true,customFields:[]},
+ {id:'french',name:'French',flag:'🇫🇷',color:'#7650a8',level:'A2',target:'B1',priority:3,active:true,customFields:[]}
+];
+const TASK_LANGUAGES=[
+ {id:'english',name:'English',flag:'🇬🇧'},
+ {id:'chinese',name:'Chinese',flag:'🇨🇳'},
+ {id:'french',name:'French',flag:'🇫🇷'},
+ {id:'japanese',name:'Japanese',flag:'🇯🇵'},
+ {id:'korean',name:'Korean',flag:'🇰🇷'}
+];
+const SKILLS=['Listening','Speaking','Reading','Writing','Grammar','Vocabulary','Pronunciation'];
+const SKILL_VI={Listening:'Nghe',Speaking:'Nói',Reading:'Đọc',Writing:'Viết',Grammar:'Ngữ pháp',Vocabulary:'Từ vựng',Pronunciation:'Phát âm'};
+const TYPES=['Reading','Listening','Speaking','Writing','Grammar','Vocabulary','Pronunciation','Course','Video','Podcast','Book','Other'];
+const STATUS=['New','Learning','Known','Mastered'];
+const VOCAB_TOPICS=['Daily Life','Travel','Food & Dining','Shopping','Work & Business','Education','Health','Family','Friends','Hobbies','Technology','Environment','Culture','News','Sports','Movies & TV','Music','Transportation','Housing','Emotions'];
+const VOCAB_FIELDS={
+ english:[['pronunciation','Pronunciation (IPA)'],['wordFamilies','Word Families'],['collocations','Top Collocations'],['synonyms','Synonyms'],['antonyms','Antonyms'],['relatedWords','Related Words'],['source','Source'],['wordFormation','Word Formation'],['prefix','Prefix'],['suffix','Suffix']],
+ chinese:[['chineseCharacters','Chinese Characters'],['pinyin','Pinyin (tones)'],['radical','Bộ thủ'],['strokeCount','Stroke Count'],['measureWords','Measure Words'],['hsk','HSK Level'],['wordFamilies','Word Families'],['collocations','Collocations'],['synonyms','Synonyms'],['antonyms','Antonyms'],['relatedWords','Related Words'],['source','Source']],
+ french:[['gender','Gender'],['plural','Plural Form'],['pronunciation','IPA / Pronunciation'],['wordFamilies','Word Family'],['collocations','Collocations'],['synonyms','Synonyms'],['antonyms','Antonyms'],['relatedWords','Related Words'],['conjugation','Conjugation'],['cefr','CEFR Level'],['source','Source']]
+};
+const CEFR_CAN_DO={
+ A1:['Giới thiệu bản thân','Hiểu câu đơn giản','Đặt câu hỏi cơ bản','Viết ghi chú ngắn'],
+ A2:['Trao đổi tình huống quen thuộc','Miêu tả thói quen','Đọc văn bản ngắn','Viết tin nhắn đơn giản'],
+ B1:['Thảo luận chủ đề quen thuộc','Hiểu ý chính của bài nói','Viết văn bản liên kết','Xử lý tình huống du lịch'],
+ B2:['Tranh luận có lập luận','Hiểu nội dung phức tạp','Viết báo cáo rõ ràng','Diễn đạt tự nhiên hơn'],
+ C1:['Hiểu ngữ cảnh tinh tế','Thuyết trình trôi chảy','Viết văn bản chuyên sâu','Dùng ngôn ngữ linh hoạt'],
+ C2:['Hiểu gần như người bản ngữ','Thảo luận chuyên môn','Viết chính xác theo ngữ cảnh','Tự điều chỉnh cách diễn đạt']
+};
+const TABS=[['overview','Overview'],['hub','Learning Hub'],['vocabulary','Vocabulary'],['planner','Daily Plan'],['settings','Settings']];
+const empty={version:8,profile:{name:'',dailyMinutes:60,preferredTime:'Evening',studyDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],interface:'vi',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',theme:'system',streakMinimum:15,streakFreeze:2,plannedRestDays:[],autoReschedule:false,dailyNewWords:10,reviewGoal:20,reminderTimes:['08:00','20:00'],notifications:false,hideVocabularyMeaning:false,vocabularyView:'cards'},languages:DEFAULT_LANGS.map(l=>({...l,dailyMinutes:20,monthlyVocabulary:30,monthlyHours:5,skills:['Reading','Listening','Speaking','Writing','Grammar','Vocabulary'],priorityLevel:'Medium'})),preferences:{style:'Balanced',difficulty:'Adaptive',dailyPlan:true,reminders:true,weakSkillPriority:true,adaptiveTime:true},vocabulary:[],learningEntries:[],resources:[],reviews:[],plans:[],todos:[],weeklyTasks:[],dailyTasks:[],goals:{dailyMinutes:60,dailyVocabulary:5,dailySessions:1,weeklyMinutes:300,weeklyVocabulary:25,weeklySessions:5,monthlyVocabulary:100,monthlyHours:20},customFields:{},notes:{}};
+let state,tab='overview',filterLang='all',filterStatus='',filterType='',search='',monthView='',reviewFilter='all',reviewTopic='',reviewDifficulty='',previewState=null,reviewSession=null,vocabularyView='cards';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+state=load();monthView=today().slice(0,7);
+vocabularyView=state.profile.vocabularyView||'cards';
+state.weeklyTasks.forEach(task=>{if(task.deleted)return;if(!state.dailyTasks.some(x=>x.weeklyTaskId===task.id))regenerateWeeklyTask(task,task.distribution||{});applyMigratedWeeklyProgress(task)});
+save();
+const option=(a,v,all='')=>`${all?`<option value="">${all}</option>`:''}${a.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x)}</option>`).join('')}`;
+const languageOptions=(v,all='')=>`${all?`<option value="all">${all}</option>`:''}${state.languages.map(l=>`<option value="${esc(l.id)}"${l.id===v?' selected':''}>${l.flag} ${esc(l.name)}</option>`).join('')}`;
+const taskLanguageOptions=(v,all='')=>`${all?`<option value="all">${all}</option>`:''}${TASK_LANGUAGES.map(l=>`<option value="${esc(l.id)}"${l.id===v?' selected':''}>${l.flag} ${esc(l.name)}</option>`).join('')}`;
+const pct=(n,d)=>d?Math.min(100,Math.round(n/d*100)):0,bar=(n,d)=>`<div class="bar"><i style="width:${pct(n,d)}%"></i></div>`;
+const hours=m=>`${(Number(m||0)/60).toFixed(1)}h`,langBy=id=>state.languages.find(x=>x.id===id)||TASK_LANGUAGES.find(x=>x.id===id)||{name:id,flag:'🌐',color:'#315c45'},tag=id=>`<span class="tag">${langBy(id).flag} ${esc(langBy(id).name)}</span>`;
+const activeLanguages=()=>state.languages.filter(x=>x.active&& (filterLang==='all'||x.id===filterLang));
+function load(){
+ try{
+  const raw=JSON.parse(localStorage.getItem('languageJourneyV2'));if(!raw)return structuredClone(empty);
+  const old=JSON.parse(localStorage.getItem('languageJourneyV2')||'null');
+  const migrated={...structuredClone(empty),...raw,profile:{...empty.profile,...raw.profile},preferences:{...empty.preferences,...raw.preferences},goals:{...empty.goals,...raw.goals},languages:(raw.languages?.length?raw.languages:DEFAULT_LANGS).map(l=>({...empty.languages.find(x=>x.id===l.id),...l}))};
+  if(!raw.version){
+   migrated.vocabulary=(raw.vocabulary||[]).map(v=>({...v,languageId:v.languageId||v.lang?.toLowerCase(),meaningEn:v.meaningEn||v.meaning||'',meaningVi:v.meaningVi||'',status:v.status||'Learning',reviewDate:v.nextReview||''}));
+   migrated.learningEntries=(raw.logs||[]).map(l=>({...l,id:l.id||uid(),languageId:l.languageId||l.lang?.toLowerCase(),learningType:l.skill||'Other',resource:l.resource||'',topic:l.topic||'',whatLearned:l.learned||'',takeaways:l.note||'',timeSpent:l.minutes||0,selfAssessment:l.confidence||3}));
+  }
+  function formatReviewInterval(interval){if(interval===0)return 'in 10 minutes';if(interval<30)return `in ${interval} day${interval===1?'':'s'}`;return `in ~${Math.round(interval/30)} month${interval<60?'':'s'}`}
+  migrated.learningEntries=(migrated.learningEntries||[]).map(e=>({...e,timeSpent:Number(e.timeSpent??e.minutes??0),difficulty:Number(e.difficulty||3),mood:e.mood||'Neutral'}));
+  const knownLanguageIds=migrated.languages.map(l=>l.id);
+  migrated.vocabulary=(migrated.vocabulary||[]).map(v=>{const inferred=v.lang?.toLowerCase(),languageId=knownLanguageIds.includes(v.languageId)?v.languageId:knownLanguageIds.includes(inferred)?inferred:knownLanguageIds[0]||'english';return {...v,languageId,status:v.status||'Learning',reviewDate:v.reviewDate||v.nextReview||''}});
+   const legacyMonthly=(migrated.monthlyTasks||[]).map(task=>({...task,status:task.status||'Pending',completed:Number(task.completed||0),target:Number(task.target||1)}));
+   migrated.weeklyTasks=(migrated.weeklyTasks||[]).map(task=>{const start=task.weekStart||task.startDate||today(),weekStart=dateKey(startOfWeek(new Date(`${start}T12:00:00`)));return {...task,weekStart,weekEnd:addDays(weekStart,6),targetQuantity:Number(task.targetQuantity??task.target??1),unit:task.unit||'tasks',difficulty:task.difficulty||'Medium',preferredDays:task.preferredDays||migrated.profile.studyDays||empty.profile.studyDays,restDays:task.restDays||[],autoReschedule:task.autoReschedule??migrated.profile.autoReschedule??false,estimatedMinutes:Number(task.estimatedMinutes??task.estimatedTime??30),status:task.status||'Pending'}});
+   legacyMonthly.forEach(task=>{
+    if(migrated.weeklyTasks.some(x=>x.id===task.id))return;
+    const start=task.startDate||today(),weekStart=dateKey(startOfWeek(new Date(`${start}T12:00:00`))),end=addDays(weekStart,6);
+    migrated.weeklyTasks.push({id:task.id,title:task.title||task.name||'Learning task',languageId:task.languageId||'all',category:task.category||'Vocabulary',description:task.description||'',targetQuantity:Number(task.target||1),priority:task.priority||'Medium',weekStart,weekEnd:end,estimatedMinutes:Number(task.estimatedMinutes||30),status:task.status||'Pending',migratedFromMonthly:true,migratedCompleted:task.status==='Completed'?Number(task.target||1):Number(task.completed||0),migratedTarget:Number(task.target||1)});
+   });
+   migrated.monthlyTasks=[];
+   migrated.dailyTasks=(migrated.dailyTasks||[]).map(task=>({...task,estimatedMinutes:Number(task.estimatedMinutes||task.duration||15),targetQuantity:Number(task.targetQuantity||1),completedQuantity:Number(task.completedQuantity||0),status:task.status||'Pending'}));
+   migrated.todos=migrated.todos||[];
+    migrated.todos.forEach(todo=>{
+     if(migrated.dailyTasks.some(task=>task.sourceTodoId===todo.id))return;
+     migrated.dailyTasks.push({id:uid(),sourceTodoId:todo.id,title:todo.title,languageId:todo.language,category:'Todo',scheduledDate:todo.date||today(),estimatedMinutes:15,targetQuantity:1,completedQuantity:todo.completed?1:0,status:todo.completed?'Completed':'Pending',unit:'task'});
+    });
+   delete migrated.monthlyTasks;
+  return migrated;
+ }catch{return structuredClone(empty)}
+}
+function save(){localStorage.setItem('languageJourneyV2',JSON.stringify(state))}
+function renderTabs(){ $('#tabs').innerHTML=TABS.map(([id,name])=>`<button class="${tab===id?'on':''}" data-tab="${id}">${name}</button>`).join('')}
+function render(){rescheduleUnfinishedTasks();const theme=state.profile.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):state.profile.theme||'light';document.documentElement.dataset.theme=theme;$('#greeting').textContent=state.profile.name?`Xin chào, ${state.profile.name} · One journey`:'One tracker · Every language · One journey';const dueCount=dueVocabulary().filter(v=>filterLang==='all'||v.languageId===filterLang).length;document.title=dueCount?`(${dueCount}) Language Journey`:'Language Journey';renderTabs();$('#view').innerHTML=(dueCount&&tab!=='vocabulary'?`<div class="review-banner"><div><strong>🔔 ${dueCount} vocabulary words need review</strong><div class="muted">Keep your spaced-repetition schedule on track.</div></div><button class="btn primary" onclick="tab='vocabulary';render();startReviewSession()">Review now</button></div>`:'')+views[tab]();bindFilters();bindReviewFilters()}
+function monthLogs(){return state.learningEntries.filter(x=>x.date?.startsWith(monthView)&& (filterLang==='all'||x.languageId===filterLang))}
+function startOfWeek(date=new Date()){const d=new Date(date);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function dateRange(days=7){const start=startOfWeek(),end=new Date(start);end.setDate(end.getDate()+days);return [dateKey(start),dateKey(end)]}
+function weeklyEntries(){const [start,end]=dateRange();return state.learningEntries.filter(x=>x.date>=start&&x.date<end)}
+function dayEntries(date=today()){return state.learningEntries.filter(x=>x.date===date)}
+function goalProgress(){const todayLog=dayEntries(),week=weeklyEntries(),todayMinutes=todayLog.reduce((s,x)=>s+Number(x.timeSpent||0),0),weekMinutes=week.reduce((s,x)=>s+Number(x.timeSpent||0),0),weekWords=state.vocabulary.filter(v=>v.date>=dateRange()[0]).length;
+ return {todayMinutes,weekMinutes,weekWords,weekSessions:week.length,todaySessions:todayLog.length}}
+function streakState(){
+ const dates=new Set(state.learningEntries.filter(x=>Number(x.timeSpent||0)>=state.profile.streakMinimum).map(x=>x.date)),d=new Date();let streak=0,freezes=state.profile.streakFreeze||0,used=0;
+ for(let i=0;i<365;i++){const key=dateKey(d);if(dates.has(key)){streak++;d.setDate(d.getDate()-1);continue}if(i===0){d.setDate(d.getDate()-1);continue}if(state.profile.plannedRestDays.includes(key)){d.setDate(d.getDate()-1);continue}if(freezeAvailable(dates,freezes,used)){used++;streak++;d.setDate(d.getDate()-1);continue}break}
+ return {streak,freezes:Math.max(0,freezes-used),used}
+}
+function freezeAvailable(_dates,freezes,used){return used<freezes}
+function activityScore(){const entries=state.learningEntries.filter(x=>x.date>=dateKey(new Date(Date.now()-30*86400000)));const minutes=entries.reduce((s,x)=>s+Number(x.timeSpent||0),0),days=new Set(entries.map(x=>x.date)).size,known=state.vocabulary.filter(v=>['Known','Mastered'].includes(v.status)).length;return Math.min(100,Math.round(minutes/6+days*2+known/2))}
+function xpStats(){const minutes=state.learningEntries.reduce((s,x)=>s+Number(x.timeSpent||0),0),known=state.vocabulary.filter(v=>['Known','Mastered'].includes(v.status)).length,xp=minutes+known*20,level=Math.floor(xp/500)+1,badges=[];if(minutes>=60)badges.push('First Hour');if(minutes>=600)badges.push('10-Hour Learner');if(known>=50)badges.push('Vocabulary Builder');if(streakState().streak>=7)badges.push('7-Day Streak');return {xp,level,next:level*500-xp,badges}}
+function learningTreeStats(){const xp=xpStats(),level=xp.level,progress=pct(xp.xp%500,500),fruit=Math.min(5,Math.max(1,Math.ceil(level/2)));return {level,progress,fruit,badges:xp.badges}}
+function learningInsights(){
+ const bySkill=countBy(state.learningEntries,'learningType'),missing=SKILLS.filter(s=>!bySkill.some(([k])=>k===s)),due=dueVocabulary(),todayMinutes=goalProgress().todayMinutes;
+ const result=[];if(missing.length)result.push(`Kỹ năng chưa được luyện: ${missing.map(s=>SKILL_VI[s]).join(', ')}.`);if(due.length)result.push(`${due.length} từ đã đến hoặc quá ngày ôn tập.`);if(todayMinutes>120)result.push('Thời lượng hôm nay cao; cân nhắc nghỉ ngắn để tránh burnout.');if(!result.length)result.push('Nhịp học hiện tại cân bằng. Hãy duy trì một phiên ngắn hôm nay.');
+ return result;
+}
+function reviewAnalytics(){
+ const reviews=state.reviews||[],now=today(),forecast=[7,30,90].map(days=>{const end=new Date();end.setDate(end.getDate()+days);const key=dateKey(end);return {days,count:state.vocabulary.filter(v=>v.reviewDate>now&&v.reviewDate<=key).length}});
+ const remembered=reviews.filter(r=>['Hard','Good','Easy'].includes(r.rating)).length,total=reviews.length,retention=total?Math.round(remembered/total*100):null;
+ const retentionWindows=[7,30,90].map(days=>{const start=new Date();start.setDate(start.getDate()-days);const period=reviews.filter(r=>r.date>=dateKey(start));const good=period.filter(r=>['Hard','Good','Easy'].includes(r.rating)).length;return {days,retention:period.length?Math.round(good/period.length*100):null,total:period.length}});
+ return {forecast,retention,total,retentionWindows};
+}
+function weeklyTrend(){
+ const result=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=dateKey(d),minutes=state.learningEntries.filter(x=>x.date===key).reduce((s,x)=>s+Number(x.timeSpent||0),0);result.push({label:d.toLocaleDateString('vi-VN',{weekday:'short'}),minutes})}return result;
+}
+function skillDistribution(){
+ return SKILLS.map(skill=>({skill,count:state.learningEntries.filter(x=>x.learningType===skill).reduce((s,x)=>s+Number(x.timeSpent||0),0)})).filter(x=>x.count>0);
+}
+function cefrProgress(language){
+ const levels=['A1','A2','B1','B2','C1','C2'],current=Math.max(0,levels.indexOf(language.level)),target=Math.max(current+1,levels.indexOf(language.target));return {current,percent:pct(current,target),level:levels[current]||language.level,target:levels[target]||language.target,done:Object.values(language.canDo||{}).filter(Boolean).length,total:Object.keys(language.canDo||{}).length};
+}
+function twelveMonthHeat(){
+ const days=[];const end=new Date();end.setHours(0,0,0,0);const start=new Date(end);start.setFullYear(start.getFullYear()-1);start.setDate(start.getDate()+1);
+ const totals={};state.learningEntries.forEach(x=>totals[x.date]=(totals[x.date]||0)+Number(x.timeSpent||0));
+ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const key=dateKey(d),minutes=totals[key]||0,level=minutes===0?'':minutes<30?'l1':minutes<60?'l2':'l3';days.push(`<span class="heat" title="${key}: ${minutes} phút" aria-label="${key}: ${minutes} phút"></span>`)}
+ return days.join('');
+}
+function languageStats(l){
+ const entries=state.learningEntries.filter(x=>x.languageId===l.id),vocab=state.vocabulary.filter(x=>x.languageId===l.id),month=entries.filter(x=>x.date?.startsWith(monthView));
+ return {entries,minutes:entries.reduce((a,x)=>a+Number(x.timeSpent||0),0),vocab:vocab.length,monthVocab:vocab.filter(x=>x.date?.startsWith(monthView)).length,monthMinutes:month.reduce((a,x)=>a+Number(x.timeSpent||0),0),streak:streakFor(entries)};
+}
+function streakFor(entries){const dates=new Set(entries.map(x=>x.date));let n=0,d=new Date();for(let i=0;i<365;i++){const k=dateKey(d);if(dates.has(k)){n++;d.setDate(d.getDate()-1)}else if(i===0)d.setDate(d.getDate()-1);else break}return n}
+function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function monthName(v){const [y,m]=v.split('-').map(Number);return new Intl.DateTimeFormat('vi-VN',{month:'long',year:'numeric'}).format(new Date(y,m-1,1))}
+function countBy(items,key){const r={};items.forEach(x=>{const k=x[key]||'Other';r[k]=(r[k]||0)+1});return Object.entries(r).sort((a,b)=>b[1]-a[1])}
+function addDays(date,days){const result=new Date(`${date}T12:00:00`);result.setDate(result.getDate()+days);return dateKey(result)}
+function weekDates(start,end){
+ const startDate=new Date(`${start}T12:00:00`),endDate=new Date(`${end}T12:00:00`);
+ const monday=new Date(startDate);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+ const sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);
+ const first=startDate>monday?startDate:monday,last=endDate<sunday?endDate:sunday;
+ const dates=[];for(let d=new Date(first);d<=last;d.setDate(d.getDate()+1))dates.push(dateKey(d));
+ return dates;
+}
+function dayName(date){return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(`${date}T12:00:00`).getDay()]}
+function taskDayLimit(languageId){if(languageId==='all')return state.profile.dailyMinutes||60;return Math.min(state.profile.dailyMinutes||60,state.languages.find(l=>l.id===languageId)?.dailyMinutes||state.profile.dailyMinutes||60)}
+ function availableTaskDates(task){
+  const preferred=new Set(task.preferredDays?.length?task.preferredDays:state.profile.studyDays);
+  const rest=new Set(task.restDays||[]);
+  return weekDates(task.weekStart,task.weekEnd).filter(date=>preferred.has(dayName(date))&&!rest.has(dayName(date)));
+ }
+ function allocateQuantity(target,dates){
+  const total=Math.max(0,Number(target)||0),count=dates.length;
+  if(!count)return [];
+  const base=Math.floor(total/count),remainder=total%count;
+  return dates.map((_,index)=>base+(index<remainder?1:0));
+ }
+ function allocateMinutes(total,quantities){
+  const target=Math.max(0,Number(total)||0),sum=quantities.reduce((a,b)=>a+Number(b||0),0);
+  if(!quantities.length)return [];
+  if(!sum)return quantities.map(()=>0);
+  const values=quantities.map(q=>Math.floor(target*Number(q||0)/sum));
+  let remaining=target-values.reduce((a,b)=>a+b,0);
+  const order=quantities.map((q,index)=>({index,fraction:(target*Number(q||0)/sum)-values[index]})).sort((a,b)=>b.fraction-a.fraction);
+  for(let i=0;i<remaining;i++)values[order[i%order.length].index]++;
+  return values;
+ }
+function distributeWeeklyTask(task,custom={}) {
+  const days=availableTaskDates(task);
+ const target=Math.max(1,Number(task.targetQuantity||1)),minutes=Math.max(1,Number(task.estimatedMinutes||1));
+ const quantity=Array(days.length).fill(0),duration=Array(days.length).fill(0);
+ const customDates=Object.keys(custom);
+ if(customDates.length){
+  days.forEach((date,index)=>{quantity[index]=Math.max(0,Number(custom[date]?.quantity||0));duration[index]=Math.max(0,Number(custom[date]?.minutes||0))});
+ }else{
+   const quantities=allocateQuantity(target,days);
+   days.forEach((_,index)=>quantity[index]=quantities[index]);
+   const durations=allocateMinutes(minutes,quantities);
+   days.forEach((_,index)=>duration[index]=durations[index]);
+ }
+ return days.map((date,index)=>({date,quantity:quantity[index],duration:duration[index]}));
+}
+ function rebalancePreviewAllocation(changedDate,value){
+  const task=previewState.task,dates=availableTaskDates(task),target=Number(task.targetQuantity||0);
+  const changed=Math.max(0,Math.min(target,Number(value)||0));
+  const remaining=Math.max(0,target-changed),others=dates.filter(date=>date!==changedDate);
+  const quantities=allocateQuantity(remaining,others);
+  previewState.allocation=Object.fromEntries(dates.map(date=>[date,date===changedDate?changed:0]));
+  others.forEach((date,index)=>previewState.allocation[date]=quantities[index]);
+  previewState.mode='custom';
+  renderDistributionPreview();
+ }
+ function syncWeeklyTask(task,distribution,preservePastPending=false){
+ const existing=state.dailyTasks.filter(x=>x.weeklyTaskId===task.id);
+ const completed=existing.filter(x=>x.status==='Completed');
+  const pastPending=preservePastPending?existing.filter(x=>x.status!=='Completed'&&x.scheduledDate<today()):[];
+ const desired=new Map(distribution.map(item=>[item.date,item]));
+ const next=[];
+ distribution.forEach(item=>{
+  const old=existing.find(x=>x.scheduledDate===item.date);
+  next.push(old?{...old,title:task.title,languageId:task.languageId,category:task.category,unit:task.unit,estimatedMinutes:item.duration,targetQuantity:item.quantity,completedQuantity:Math.min(Number(old.completedQuantity||0),item.quantity),description:task.description}:{id:uid(),weeklyTaskId:task.id,title:task.title,languageId:task.languageId,category:task.category,unit:task.unit,scheduledDate:item.date,estimatedMinutes:item.duration,targetQuantity:item.quantity,completedQuantity:0,status:'Pending',description:task.description});
+ });
+ const preservedCompleted=completed.filter(x=>!desired.has(x.scheduledDate));
+ state.dailyTasks=state.dailyTasks.filter(x=>x.weeklyTaskId!==task.id);
+ state.dailyTasks.push(...preservedCompleted,...pastPending,...next);
+ syncWeeklyProgress(task.id);
+}
+function syncWeeklyProgress(id){
+ const task=state.weeklyTasks.find(x=>x.id===id);if(!task)return;
+ const tasks=state.dailyTasks.filter(x=>x.weeklyTaskId===id);
+ task.completedQuantity=Math.min(Number(task.targetQuantity||0),tasks.reduce((sum,x)=>sum+Number(x.completedQuantity||0),0));
+ task.totalQuantity=Number(task.targetQuantity||0);
+ task.status=task.completedQuantity>=task.totalQuantity?'Completed':task.status==='Completed'?'Pending':task.status||'Pending';
+}
+function applyMigratedWeeklyProgress(task){
+ if(!task.migratedFromMonthly||task.migratedProgressApplied)return;
+ let remaining=Math.max(0,Number(task.migratedCompleted||0));
+ state.dailyTasks.filter(x=>x.weeklyTaskId===task.id).forEach(daily=>{
+  const completed=Math.min(remaining,Number(daily.targetQuantity||0));
+  daily.completedQuantity=completed;daily.status=completed>=Number(daily.targetQuantity||0)?'Completed':'Pending';daily.completedAt=completed?new Date().toISOString():null;remaining-=completed;
+ });
+ task.migratedProgressApplied=true;
+ syncWeeklyProgress(task.id);
+}
+function regenerateWeeklyTask(task,custom,distribution=distributeWeeklyTask(task,custom),preservePastPending=false){
+ syncWeeklyTask(task,distribution,preservePastPending);
+ task.distribution=Object.fromEntries(distribution.map(x=>[x.date,{quantity:x.quantity,minutes:x.duration}]));
+}
+function weeklyProgress(task){
+ const tasks=state.dailyTasks.filter(x=>x.weeklyTaskId===task.id),completed=tasks.filter(x=>x.status==='Completed').length;
+ const quantity=Math.min(Number(task.targetQuantity||0),tasks.reduce((sum,x)=>sum+Number(x.completedQuantity||0),0)),target=Number(task.targetQuantity||0);
+ return {completed,total:tasks.length,percent:pct(quantity,target),quantity,target};
+}
+function rescheduleUnfinishedTasks(){
+ let changed=false;
+ state.weeklyTasks.filter(task=>!task.deleted&&task.autoReschedule).forEach(task=>{
+  const tasks=state.dailyTasks.filter(x=>x.weeklyTaskId===task.id&&x.status!=='Completed'&&x.scheduledDate<today());
+  tasks.forEach(taskToMove=>{
+   if(!state.dailyTasks.some(x=>x.id===taskToMove.id))return;
+   const available=availableTaskDates(task).filter(date=>date>=today()).sort();
+   const targetDate=available.find(date=>date>taskToMove.scheduledDate);
+   if(!targetDate)return;
+   const existing=state.dailyTasks.find(x=>x.weeklyTaskId===task.id&&x.status!=='Completed'&&x.scheduledDate===targetDate);
+   if(existing){
+    existing.targetQuantity=Number(existing.targetQuantity||0)+Number(taskToMove.targetQuantity||0);
+    existing.estimatedMinutes=Number(existing.estimatedMinutes||0)+Number(taskToMove.estimatedMinutes||0);
+    state.dailyTasks=state.dailyTasks.filter(x=>x.id!==taskToMove.id);
+   }else taskToMove.scheduledDate=targetDate;
+   changed=true;
+  });
+  if(changed)syncWeeklyProgress(task.id);
+ });
+ if(changed)save();
+}
+function previewAllocation(task){
+ const dates=availableTaskDates(task);
+ const saved=task.distribution||{};
+ const hasSaved=dates.length&&dates.every(date=>saved[date]&&Number(saved[date].quantity)>=0);
+ return hasSaved?Object.fromEntries(dates.map(date=>[date,Number(saved[date].quantity||0)])):Object.fromEntries(dates.map((date,index)=>[date,allocateQuantity(task.targetQuantity,dates)[index]]));
+}
+function openDistributionPreview(task,editId=''){
+ const draft={...task,preferredDays:[...(task.preferredDays||state.profile.studyDays)],restDays:[...(task.restDays||[])],autoReschedule:task.autoReschedule??state.profile.autoReschedule??false};
+ previewState={task:draft,editId,mode:'auto',allocation:previewAllocation(draft)};
+ const languageOptionsHtml=taskLanguageOptions(draft.languageId,'All Languages');
+ const html=`<div class="preview-summary"><div><span class="muted">Weekly goal</span><strong>${esc(draft.title)}</strong></div><div><span class="muted">Target</span><strong id="previewTargetSummary">${draft.targetQuantity} ${esc(draft.unit)}</strong></div><div><span class="muted">Estimated time</span><strong>${draft.estimatedMinutes} min</strong></div></div>
+ <div class="two"><div class="field"><label>Task name</label><input id="previewTitle" value="${esc(draft.title)}" onchange="updatePreviewGoal()"></div><div class="field"><label>Language</label><select id="previewLanguage" onchange="updatePreviewGoal()">${languageOptionsHtml}</select></div></div>
+ <div class="three"><div class="field"><label>Category</label><select id="previewCategory" onchange="updatePreviewGoal()">${option(['Vocabulary','Grammar','Listening','Speaking','Reading','Writing'],draft.category)}</select></div><div class="field"><label>Target quantity</label><input id="previewTarget" type="number" min="1" value="${draft.targetQuantity}" onchange="updatePreviewGoal()"></div><div class="field"><label>Unit</label><select id="previewUnit" onchange="updatePreviewGoal()">${option(['words','lessons','exercises','minutes','pages','sessions','tasks'],draft.unit||'words')}</select></div></div>
+ <div class="three"><div class="field"><label>Estimated time (minutes)</label><input id="previewMinutes" type="number" min="1" value="${draft.estimatedMinutes}" onchange="updatePreviewGoal()"></div><div class="field"><label>Difficulty</label><select id="previewDifficulty" onchange="updatePreviewGoal()">${option(['Easy','Medium','Hard'],draft.difficulty||'Medium')}</select></div><div class="field"><label>Priority</label><select id="previewPriority" onchange="updatePreviewGoal()">${option(['High','Medium','Low'],draft.priority||'Medium')}</select></div></div>
+ <div class="two"><div class="field"><label>Start date</label><input id="previewStart" type="date" value="${draft.weekStart}" onchange="updatePreviewGoal()"></div><div class="field"><label>End date</label><input id="previewEnd" type="date" value="${draft.weekEnd}" onchange="updatePreviewGoal()"></div></div>
+ <div class="two"><div class="field"><label>Preferred study days</label><div class="row">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>`<label class="chip"><input type="checkbox" data-preview-study="${day}" ${draft.preferredDays.includes(day)?'checked':''} onchange="updatePreviewSchedule()"> ${day}</label>`).join('')}</div></div><div class="field"><label>Rest days</label><div class="row">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>`<label class="chip"><input type="checkbox" data-preview-rest="${day}" ${draft.restDays.includes(day)?'checked':''} onchange="updatePreviewSchedule()"> ${day}</label>`).join('')}</div></div></div>
+ <label class="row" style="margin-bottom:12px"><input id="previewReschedule" type="checkbox" ${draft.autoReschedule?'checked':''} onchange="updatePreviewGoal()"> Automatically reschedule unfinished tasks</label>
+ <div class="row" style="justify-content:space-between"><div><h3>Distribution Preview</h3><div class="muted">Edit a day in Custom mode; remaining quantities will be recalculated.</div></div><div class="row"><button class="btn" id="previewAuto" onclick="setPreviewMode('auto')">Automatic</button><button class="btn" id="previewCustom" onclick="setPreviewMode('custom')">Custom</button></div></div>
+ <div id="previewDistribution"></div>
+ <div class="actions" style="justify-content:flex-start"><button class="btn" onclick="regeneratePreview()">Regenerate</button><button class="btn" onclick="resetPreview()">Reset</button></div>`;
+ openModal(editId?'Edit Weekly Goal':'Distribution Preview',html,confirmDistributionPreview);
+ $('#modalSave').textContent='Confirm & Generate';
+ renderDistributionPreview();
+}
+function updatePreviewGoal(){
+ if(!previewState)return;
+ const task=previewState.task;
+ task.title=$('#previewTitle').value.trim();
+ task.languageId=$('#previewLanguage').value;
+ task.category=$('#previewCategory').value;
+ task.targetQuantity=Math.max(1,+$('#previewTarget').value||1);
+ task.unit=$('#previewUnit').value;
+ task.estimatedMinutes=Math.max(1,+$('#previewMinutes').value||1);
+ task.difficulty=$('#previewDifficulty').value;
+ task.priority=$('#previewPriority').value;
+ task.weekStart=$('#previewStart').value;
+ task.weekEnd=$('#previewEnd').value;
+ task.autoReschedule=$('#previewReschedule').checked;
+ previewState.mode='auto';
+ previewState.allocation=previewAllocation(task);
+ renderDistributionPreview();
+}
+function updatePreviewSchedule(){
+ if(!previewState)return;
+ previewState.task.preferredDays=[...document.querySelectorAll('[data-preview-study]:checked')].map(input=>input.dataset.previewStudy);
+ previewState.task.restDays=[...document.querySelectorAll('[data-preview-rest]:checked')].map(input=>input.dataset.previewRest);
+ previewState.mode='auto';
+ previewState.allocation=previewAllocation(previewState.task);
+ renderDistributionPreview();
+}
+function setPreviewMode(mode){
+ previewState.mode=mode;
+ if(mode==='auto')previewState.allocation=previewAllocation(previewState.task);
+ renderDistributionPreview();
+}
+function regeneratePreview(){previewState.mode='auto';previewState.allocation=previewAllocation(previewState.task);renderDistributionPreview()}
+function resetPreview(){previewState.mode='auto';previewState.allocation=previewAllocation(previewState.task);renderDistributionPreview()}
+function renderDistributionPreview(){
+ if(!previewState)return;
+ const task=previewState.task,dates=availableTaskDates(task),quantities=dates.map(date=>Number(previewState.allocation[date]||0)),durations=allocateMinutes(task.estimatedMinutes,quantities);
+ const allocated=quantities.reduce((sum,value)=>sum+value,0),remaining=Number(task.targetQuantity||0)-allocated;
+ const maxQuantity=Math.max(1,...quantities),limit=taskDayLimit(task.languageId),capacityValid=durations.every((value,index)=>{
+  const used=state.dailyTasks.filter(x=>x.weeklyTaskId!==previewState.editId&&x.scheduledDate===dates[index]).reduce((sum,x)=>sum+Number(x.estimatedMinutes||0),0);
+  return used+value<=state.profile.dailyMinutes&&value<=limit;
+ });
+ const valid=dates.length>0&&allocated===Number(task.targetQuantity||0)&&remaining===0&&capacityValid,activeDate=document.activeElement?.dataset.previewTarget;
+ $('#previewTargetSummary').textContent=`${task.targetQuantity} ${task.unit}`;
+ $('#previewAuto').className=`btn ${previewState.mode==='auto'?'primary':''}`;
+ $('#previewCustom').className=`btn ${previewState.mode==='custom'?'primary':''}`;
+ $('#previewDistribution').innerHTML=dates.length?`<div class="distribution-list">${dates.map((date,index)=>`<div class="distribution-row"><div><strong>${dayName(date)} · ${date}</strong><div class="muted">${durations[index]} minutes</div>${bar(quantities[index],maxQuantity)}</div><div class="field" style="margin:0"><label>Daily target</label><input type="number" min="0" max="${task.targetQuantity}" value="${quantities[index]}" data-preview-target="${date}" ${previewState.mode==='auto'?'disabled':''} oninput="rebalancePreviewAllocation('${date}',this.value)"></div></div>`).join('')}</div><div class="allocation-summary"><div><span class="muted">Allocated</span><strong>${allocated} ${esc(task.unit)}</strong></div><div><span class="muted">Remaining</span><strong class="${remaining?'danger-text':''}">${remaining} ${esc(task.unit)}</strong></div><div><span class="muted">Daily limit</span><strong>${limit} min</strong></div></div>${!capacityValid?'<div class="notice">The estimated time exceeds the daily study limit. Reduce the total time or add more study days.</div>':''}`:'<div class="empty">Select at least one study day that is not a rest day.</div>';
+ if(activeDate){const input=document.querySelector(`[data-preview-target="${activeDate}"]`);if(input){input.focus();const position=input.value.length;input.setSelectionRange(position,position)}}
+ $('#modalSave').disabled=!valid;
+}
+function confirmDistributionPreview(){
+ if(!previewState)return;
+ const task=previewState.task,dates=availableTaskDates(task),quantities=dates.map(date=>Number(previewState.allocation[date]||0)),allocated=quantities.reduce((sum,value)=>sum+value,0),durations=allocateMinutes(task.estimatedMinutes,quantities);
+ if(!task.title)return alert('Enter a task name.');
+ if(!task.weekStart||!task.weekEnd||task.weekEnd<task.weekStart)return alert('Choose a valid start and end date.');
+ if(!dates.length)return alert('Select at least one study day.');
+ if(allocated!==Number(task.targetQuantity))return alert('Daily targets must equal the weekly target.');
+ if(durations.some((value,index)=>{
+  const used=state.dailyTasks.filter(x=>x.weeklyTaskId!==previewState.editId&&x.scheduledDate===dates[index]).reduce((sum,x)=>sum+Number(x.estimatedMinutes||0),0);
+  return used+value>state.profile.dailyMinutes||value>taskDayLimit(task.languageId);
+ }))return alert('The distribution exceeds the daily time limit.');
+ const distribution=dates.map((date,index)=>({date,quantity:quantities[index],duration:durations[index]}));
+ if(previewState.editId){
+  if(state.dailyTasks.some(x=>x.weeklyTaskId===previewState.editId)&&!confirm('Replace the future schedule? Completed tasks and history will be preserved.'))return;
+  const existing=state.weeklyTasks.find(x=>x.id===previewState.editId);
+  if(!existing)return alert('Weekly task not found.');
+  Object.assign(existing,task);
+  regenerateWeeklyTask(existing,{},distribution,true);
+  if(existing.status==='Completed')state.dailyTasks.filter(x=>x.weeklyTaskId===existing.id).forEach(x=>{x.status='Completed';x.completedQuantity=Number(x.targetQuantity||0)});
+ }else{
+  task.id=uid();task.status='Pending';state.weeklyTasks.push(task);regenerateWeeklyTask(task,{},distribution);
+ }
+ save();closeModal();previewState=null;render();showToast('Weekly goal confirmed and daily tasks generated');
+}
+function ensureReviewSchedule(vocabulary){
+ if(vocabulary.status==='New')return;
+ if(!vocabulary.reviewDate){vocabulary.reviewDate=addDays(today(),vocabulary.status==='Mastered'?30:vocabulary.reviewCount?3:1);return true}
+ if(vocabulary.status==='Mastered'&&vocabulary.reviewDate<addDays(today(),-30))vocabulary.reviewDate=addDays(today(),30);
+ return false;
+}
+function normalizeVocabularySchedules(){
+ let changed=false;
+ state.vocabulary.forEach(v=>{if(v.status==='New'){if(v.reviewDate){v.reviewDate='';changed=true}return}if(ensureReviewSchedule(v))changed=true});
+ if(changed)save();
+}
+function dueVocabulary(){
+ normalizeVocabularySchedules();
+ return state.vocabulary.filter(v=>v.status!=='New'&&v.reviewDate&&v.reviewDate<=today()).sort((a,b)=>a.reviewDate.localeCompare(b.reviewDate));
+}
+function reviewQueueVocabulary(){
+ const scope=state.vocabulary.filter(v=>filterLang==='all'||v.languageId===filterLang);
+ const due=scope.filter(v=>v.status!=='New'&&v.reviewDate&&v.reviewDate<=today()).sort((a,b)=>a.reviewDate.localeCompare(b.reviewDate));
+ const newToday=state.reviews.filter(r=>r.date===today()&&r.previousStatus==='New').length;
+ const newWords=scope.filter(v=>v.status==='New').slice(0,Math.max(0,Number(state.profile.dailyNewWords||10)-newToday));
+ return [...due,...newWords.filter(v=>!due.some(d=>d.id===v.id))];
+}
+function reviewStreak(){
+ let streak=0,d=new Date();
+ for(let i=0;i<365;i++){const key=dateKey(d);if(state.reviews.some(r=>r.date===key)){streak++;d.setDate(d.getDate()-1)}else if(i===0)d.setDate(d.getDate()-1);else break}
+ return streak;
+}
+function reviewTracking(){
+ const rows=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const date=dateKey(d),reviews=state.reviews.filter(r=>r.date===date),newWords=reviews.filter(r=>r.previousStatus==='New').length,remembered=reviews.filter(r=>['Hard','Good','Easy'].includes(r.rating)).length,forgotten=reviews.filter(r=>r.rating==='Again').length;
+ rows.push({date,label:d.toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'}),total:reviews.length,newWords,remembered,forgotten,progress:pct(remembered,reviews.length)});
+ }
+ const todayReviews=state.reviews.filter(r=>r.date===today()),remembered=todayReviews.filter(r=>['Hard','Good','Easy'].includes(r.rating)).length,forgotten=todayReviews.filter(r=>r.rating==='Again').length;
+ return {rows,total:state.reviews.length,streak:reviewStreak(),today:todayReviews.length,remembered,forgotten,goal:Number(state.profile.reviewGoal||20)};
+}
+function reviewTrackingMarkup(){
+ const tracking=reviewTracking();
+ return `<section class="card"><div class="row" style="justify-content:space-between"><div><h2>Vocabulary Learning Tracker</h2><div class="muted">Actual review activity stored on this device.</div></div><button class="btn primary" onclick="startReviewSession()">Start review session</button></div><div class="review-tracking"><div><span class="muted">Reviewed total</span><strong>${tracking.total}</strong></div><div><span class="muted">Today</span><strong>${tracking.today}/${tracking.goal}</strong></div><div><span class="muted">Remembered today</span><strong>${tracking.remembered}</strong></div><div><span class="muted">Forgotten today</span><strong>${tracking.forgotten}</strong></div><div><span class="muted">Streak</span><strong>${tracking.streak} days</strong></div></div>${bar(tracking.today,tracking.goal)}<div class="table-wrap" style="margin-top:12px"><table class="review-table"><thead><tr><th>Date</th><th>New words</th><th>Reviewed</th><th>Remembered</th><th>Forgotten</th><th>Success</th></tr></thead><tbody>${tracking.rows.map(row=>`<tr><td>${esc(row.label)}</td><td>${row.newWords}</td><td>${row.total}</td><td>${row.remembered}</td><td>${row.forgotten}</td><td>${row.progress}%</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function vocabularyListMarkup(rows){
+ if(!rows.length)return '<div class="empty">Chưa có từ vựng. Dùng nhập nhanh để bắt đầu.</div>';
+ if(vocabularyView==='sheet')return `<div class="table-wrap"><table><thead><tr><th>Language</th><th>Word / Phrase</th><th>Type</th><th>Meaning</th><th>Example</th><th>Pronunciation</th><th>Status</th><th>Review</th><th>Confidence</th><th></th></tr></thead><tbody>${rows.map(v=>`<tr onclick="openVocabularyDetail('${v.id}')"><td>${tag(v.languageId)}</td><td><strong>${esc(v.term)}</strong><div class="muted">${esc(v.topic||'—')}</div></td><td>${esc(v.type||'—')}</td><td class="${state.profile.hideVocabularyMeaning?'hidden-meaning':''}" tabindex="0">${esc(v.meaningVi||v.meaningEn||'—')}</td><td>${esc(v.example||'—')}</td><td>${esc(v.pronunciation||v.pinyin||v.ipa||'—')}</td><td><select class="inline-status" onclick="event.stopPropagation()" onchange="updateVocabularyStatus('${v.id}',this.value)">${option(STATUS,v.status)}</select></td><td>${esc(v.reviewDate||'—')}</td><td>${v.confidence||3}/5</td><td><button class="btn" onclick="event.stopPropagation();openVocabulary('${v.id}')">Sửa</button><button class="btn danger" onclick="event.stopPropagation();removeItem('vocabulary','${v.id}')">Xóa</button></td></tr>`).join('')}</tbody></table></div>`;
+ return `<div class="vocab-grid">${rows.map(v=>`<article class="vocab-card" onclick="openVocabularyDetail('${v.id}')"><div class="vocab-card-head"><div>${tag(v.languageId)}<h3>${esc(v.term)}</h3><div class="muted">${esc(v.type||'—')} · ${esc(v.topic||'No topic')}</div></div><span class="tag">${esc(v.status)}</span></div><div class="${state.profile.hideVocabularyMeaning?'hidden-meaning':''}" tabindex="0"><strong>${esc(v.meaningVi||v.meaningEn||'—')}</strong><div class="muted">${esc(v.meaningEn&&v.meaningVi?v.meaningEn:'')}</div></div><div class="vocab-meta"><span>Example</span><strong>${esc(v.example||'—')}</strong><span>Pronunciation</span><strong>${esc(v.pronunciation||v.pinyin||v.ipa||'—')}</strong><span>Review</span><strong>${esc(v.reviewDate||'—')}</strong><span>Confidence</span><strong>${v.confidence||3}/5</strong></div><div class="vocab-actions"><button class="btn" onclick="event.stopPropagation();openVocabulary('${v.id}')">Sửa</button><button class="btn danger" onclick="event.stopPropagation();removeItem('vocabulary','${v.id}')">Xóa</button></div></article>`).join('')}</div>`;
+}
+function setVocabularyView(view){vocabularyView=view==='sheet'?'sheet':'cards';state.profile.vocabularyView=vocabularyView;save();render()}
+function coachPlan(){
+ const available=state.profile.dailyMinutes||60,langs=activeLanguages().sort((a,b)=>a.priority-b.priority),due=dueVocabulary();
+ const requested=langs.reduce((sum,l)=>sum+Number(l.dailyMinutes||20),0),scale=requested>available?available/requested:1;
+ return langs.map(l=>{
+  const s=languageStats(l),target=Math.max(5,Math.round(Number(l.dailyMinutes||20)*scale)),review=due.filter(v=>v.languageId===l.id).slice(0,Math.max(3,Math.round(target/4)));
+  const weak=SKILLS.find(k=>!state.learningEntries.some(e=>e.languageId===l.id&&e.learningType===k))||'Vocabulary';
+  return {...l,minutes:target,review,weak};
+ });
+}
+function ensurePlan(force=false){
+ const existing=state.plans.find(p=>p.date===today());
+ const plan=coachPlan(),activities=plan.flatMap(p=>{
+  const review=p.review.length?`Ôn ${p.review.length} từ đến hạn: ${p.review.map(v=>v.term).join(', ')}`:'Ôn lại 3 từ đã học gần đây';
+  const weak=SKILL_VI[p.weak];
+  return [
+   {id:uid(),languageId:p.id,title:'Spaced repetition',objective:review,type:'Review',duration:Math.max(5,Math.round(p.minutes*.35)),difficulty:'Adaptive',status:'Pending',vocabulary:p.review.map(v=>v.id)},
+   {id:uid(),languageId:p.id,title:`Luyện ${weak}`,objective:`Thực hành ${weak.toLowerCase()} theo chủ đề gần nhất`,type:weak,duration:Math.max(5,Math.round(p.minutes*.35)),difficulty:'Adaptive',status:'Pending',resource:''},
+   {id:uid(),languageId:p.id,title:'Active recall',objective:'Tự truy xuất kiến thức và ghi 3 câu ví dụ',type:'Retrieval',duration:Math.max(5,p.minutes-Math.max(5,Math.round(p.minutes*.35))*2),difficulty:'Adaptive',status:'Pending',resource:''}
+  ];
+ });
+ const next={id:uid(),date:today(),availableMinutes:state.profile.dailyMinutes,activities};
+ if(existing){
+ const activeIds=new Set(activeLanguages().map(l=>l.id));
+ existing.activities=existing.activities.filter(task=>activeIds.has(task.languageId));
+ activities.forEach(activity=>{
+  const match=existing.activities.find(task=>task.languageId===activity.languageId&&task.title===activity.title);
+  if(match){if(match.status==='Completed')activity.status='Completed';Object.assign(match,activity,{status:match.status})}else existing.activities.push(activity);
+ });
+ existing.availableMinutes=next.availableMinutes;
+ }else state.plans.push(next);
+ save();return existing||next;
+}
+function weeklyTaskList(){
+ const tasks=[...state.weeklyTasks].filter(task=>!task.deleted).sort((a,b)=>b.weekStart.localeCompare(a.weekStart));
+ if(!tasks.length)return '<div class="empty">No weekly tasks yet. Add one to generate daily tasks automatically.</div>';
+ return tasks.map(task=>{
+  const progress=weeklyProgress(task),language=langBy(task.languageId);
+  return `<div class="weekly-task"><div><strong>${esc(task.title)}</strong><div class="muted">${language.flag} ${esc(language.name)} · ${esc(task.category)} · ${esc(task.difficulty||'Medium')}</div>${bar(progress.quantity,progress.target)}<div class="muted">${progress.quantity}/${progress.target} ${esc(task.unit||'tasks')} · ${progress.percent}%</div></div><span class="muted">${progress.completed}/${progress.total} days</span><span class="muted">${esc(task.weekStart)} → ${esc(task.weekEnd)}<br>${progress.total} scheduled days</span><span class="tag">${esc(task.status||'Pending')}</span><div><button class="btn" onclick="openWeeklyTask('${task.id}')">Edit</button><button class="btn danger" onclick="removeWeeklyTask('${task.id}')">Delete</button></div></div>`;
+ }).join('');
+}
+function openWeeklyTask(id=''){
+ const task=id?state.weeklyTasks.find(x=>x.id===id):{title:'',languageId:'english',category:'Vocabulary',description:'',targetQuantity:20,unit:'words',difficulty:'Medium',priority:'Medium',weekStart:dateRange()[0],weekEnd:addDays(dateRange()[0],6),estimatedMinutes:60,status:'Pending',preferredDays:[...state.profile.studyDays],restDays:[],autoReschedule:state.profile.autoReschedule||false};
+ if(!task)return;
+ openDistributionPreview(task,id);
+}
+function removeWeeklyTask(id){const task=state.weeklyTasks.find(x=>x.id===id);if(!task||!confirm('Delete this weekly goal? Completed task history will be archived and linked tasks will remain intact.'))return;task.deleted=true;task.deletedAt=new Date().toISOString();save();render()}
+function addQuickWeeklyTask(){
+ const title=$('#quickTaskName').value.trim(),languageId=$('#quickTaskLanguage').value,category=$('#quickTaskCategory').value,target=Math.max(1,+$('#quickTaskTarget').value||1),unit=$('#quickTaskUnit').value,minutes=Math.max(1,+$('#quickTaskMinutes').value||30),difficulty=$('#quickTaskDifficulty').value,weekStart=$('#quickTaskStart').value||dateRange()[0],weekEnd=$('#quickTaskEnd').value||addDays(weekStart,6);
+ if(!title)return alert('Enter a weekly task name.');
+ if(weekEnd<weekStart)return alert('End date must be on or after the start date.');
+ const task={title,languageId,category,description:'',targetQuantity:target,unit,difficulty,priority:'Medium',weekStart,weekEnd,estimatedMinutes:minutes,status:'Pending',preferredDays:[...state.profile.studyDays],restDays:[],autoReschedule:state.profile.autoReschedule||false};
+ openDistributionPreview(task);
+}
+function toggleDailyTask(id){const task=state.dailyTasks.find(x=>x.id===id);if(!task)return;const complete=task.status!=='Completed';task.status=complete?'Completed':'Pending';task.completedQuantity=complete?Number(task.targetQuantity||0):0;task.completedAt=complete?new Date().toISOString():null;if(task.weeklyTaskId)syncWeeklyProgress(task.weeklyTaskId);if(task.sourceTodoId){const todo=state.todos.find(x=>x.id===task.sourceTodoId);if(todo){todo.completed=complete;todo.completedAt=task.completedAt}}save();render()}
+function togglePlanTask(id){const plan=ensurePlan(),task=plan.activities.find(x=>x.id===id);if(!task)return;task.status=task.status==='Completed'?'Pending':'Completed';save();render()}
+function regeneratePlan(){const plan=ensurePlan(true);showToast(`Đã tạo lại kế hoạch ${plan.activities.length} hoạt động`);render()}
+function todayTodos(){return state.todos.filter(todo=>todo.date===today())}
+function addTodo(){
+ const title=$('#todoTitle')?.value.trim(),language=$('#todoLanguage')?.value;
+ if(!title)return alert('Nhập nội dung todo.');
+ const todo={id:uid(),date:today(),title,language,completed:false,createdAt:new Date().toISOString()};
+ state.todos.push(todo);
+ state.dailyTasks.push({id:uid(),sourceTodoId:todo.id,title,languageId:language,category:'Todo',scheduledDate:today(),estimatedMinutes:15,targetQuantity:1,completedQuantity:0,status:'Pending',unit:'task'});
+ save();render();
+}
+function toggleTodo(id){const todo=state.todos.find(item=>item.id===id);if(!todo)return;todo.completed=!todo.completed;todo.completedAt=todo.completed?new Date().toISOString():null;const daily=state.dailyTasks.find(x=>x.sourceTodoId===id);if(daily){daily.status=todo.completed?'Completed':'Pending';daily.completedQuantity=todo.completed?1:0;daily.completedAt=todo.completed?new Date().toISOString():null}save();render()}
+function removeTodo(id){if(!confirm('Xóa todo này?'))return;state.todos=state.todos.filter(todo=>todo.id!==id);state.dailyTasks=state.dailyTasks.filter(task=>task.sourceTodoId!==id);save();render()}
+const views={
+ overview(){
+  const entries=state.learningEntries,vocab=state.vocabulary,minutes=entries.reduce((sum,x)=>sum+Number(x.timeSpent||0),0),progress=goalProgress(),streak=streakState();
+  const activeWeeklyIds=new Set(state.weeklyTasks.filter(x=>!x.deleted).map(x=>x.id)),currentWeekTasks=state.weeklyTasks.filter(x=>!x.deleted&&x.weekStart<=today()&&x.weekEnd>=today()),todayTasks=state.dailyTasks.filter(x=>(activeWeeklyIds.has(x.weeklyTaskId)||x.sourceTodoId)&&x.scheduledDate===today()),todayCompleted=todayTasks.filter(x=>x.status==='Completed').length;
+  const weeklyCompleted=currentWeekTasks.reduce((sum,x)=>sum+weeklyProgress(x).completed,0),weeklyTotal=currentWeekTasks.reduce((sum,x)=>sum+weeklyProgress(x).total,0);
+  const languageRows=state.languages.map(language=>{
+   const languageEntries=entries.filter(x=>x.languageId===language.id),languageTasks=state.dailyTasks.filter(x=>x.languageId===language.id||x.languageId==='all'),completed=languageTasks.filter(x=>x.status==='Completed').length;
+   return {language,minutes:languageEntries.reduce((sum,x)=>sum+Number(x.timeSpent||0),0),tasks:languageTasks.length,completed,percent:pct(completed,languageTasks.length),vocab:vocab.filter(x=>x.languageId===language.id).length};
+  });
+  return `<div class="filters card"><button class="btn" onclick="openLanguage()">+ Add Language</button></div>
+  <div class="grid">
+  <section class="card span12"><h2>Overall Learning Summary</h2><div class="report-grid"><div><div class="muted">Total study time</div><div class="metric">${hours(minutes)}</div></div><div><div class="muted">Learning sessions</div><div class="metric">${entries.length}</div></div><div><div class="muted">Vocabulary</div><div class="metric">${vocab.length}</div></div><div><div class="muted">Learning streak</div><div class="metric">${streak.streak} days</div></div></div></section>
+  <section class="card span6"><h2>Today's Learning Progress</h2><div class="metric">${progress.todayMinutes} minutes</div><div class="muted">${progress.todaySessions} sessions · ${todayCompleted}/${todayTasks.length} daily tasks completed</div>${bar(todayCompleted,todayTasks.length)}</section>
+  <section class="card span6"><h2>Weekly Task Progress</h2><div class="metric">${weeklyCompleted}/${weeklyTotal} daily tasks</div><div class="muted">${currentWeekTasks.length} active weekly tasks</div>${bar(weeklyCompleted,weeklyTotal)}</section>
+  <section class="card span12"><h2>Daily Task Progress</h2>${todayTasks.length?todayTasks.map(task=>`<div class="list-item"><div><strong>${esc(task.title)}</strong><div class="muted">${tag(task.languageId)} · ${esc(task.category)} · ${task.estimatedMinutes} minutes</div></div><button class="btn ${task.status==='Completed'?'':'primary'}" onclick="toggleDailyTask('${task.id}')">${task.status==='Completed'?'Completed':'Mark complete'}</button></div>`).join(''):'<div class="empty">No daily tasks scheduled for today. Add a weekly task to generate them.</div>'}</section>
+  <section class="card span12"><h2>Weekly Learning Report</h2>${weeklyReport()}</section>
+  ${monthlyReport()}
+  <section class="card span12"><h2>Language Performance Comparison</h2><div class="comparison">${languageRows.map(x=>`<div class="comparison-card"><strong>${x.language.flag} ${esc(x.language.name)}</strong><div class="metric">${hours(x.minutes)}</div><div class="muted">${x.vocab} vocabulary · ${x.completed}/${x.tasks} tasks</div>${bar(x.completed,x.tasks)}<div class="muted">${x.percent}% completion</div></div>`).join('')}</div></section>
+  </div>`;
+ },
+ vocabulary(){
+  const rows=state.vocabulary.filter(v=>(filterLang==='all'||v.languageId===filterLang)&&(!filterStatus||v.status===filterStatus)&&(!search||JSON.stringify(v).toLowerCase().includes(search.toLowerCase())));
+  const scope=state.vocabulary.filter(v=>filterLang==='all'||v.languageId===filterLang),known=scope.filter(v=>['Known','Mastered'].includes(v.status)).length,newCount=scope.filter(v=>v.status==='New').length,learning=scope.filter(v=>v.status==='Learning').length;
+  const due=dueVocabulary().filter(v=>filterLang==='all'||v.languageId===filterLang),dueToday=due.filter(v=>v.reviewDate===today()),overdue=due.filter(v=>v.reviewDate<today()),newWords=reviewQueueVocabulary().filter(v=>v.status==='New');
+  return `<div class="grid"><div class="card metric-card purple span3"><div class="muted">Tổng vốn từ</div><div class="metric">${scope.length}</div></div><div class="card metric-card blue span3"><div class="muted">New</div><div class="metric">${newCount}</div></div><div class="card metric-card orange span3"><div class="muted">Learning</div><div class="metric">${learning}</div></div><div class="card metric-card green span3"><div class="muted">Đã biết</div><div class="metric">${known}</div></div></div>
+  ${reviewTrackingMarkup()}
+  <section class="card"><div class="row" style="justify-content:space-between"><div><h2>Review Queue</h2><div class="muted">${due.length} đến hạn · ${dueToday.length} hôm nay · ${overdue.length} quá hạn · ${newWords.length} từ mới</div></div><div class="actions"><button class="btn" onclick="openExternalVocabulary()">+ Add 3 quick words</button><button class="btn primary" onclick="startReviewSession()">Bắt đầu ôn tập</button></div></div>${reviewQueueVocabulary().slice(0,12).map(v=>`<div class="list-item"><div><strong>${esc(v.term)}</strong><div class="muted">${tag(v.languageId)} · ${esc(v.status)} · ${v.status==='New'?'Từ mới':esc(v.reviewDate)}</div></div><button class="btn" onclick="startReviewSession(['${v.id}'])">Ôn tập</button></div>`).join('')||'<div class="empty">Không có từ nào cần ôn hôm nay.</div>'}</section>
+  <div class="filters card"><button class="btn primary" onclick="openVocabulary()">+ Thêm từ</button><button class="btn" onclick="openExcelImport()">Nhập Excel</button><button class="btn" onclick="exportCsv()">Xuất CSV</button><input id="vSearch" placeholder="Tìm toàn bộ..." value="${esc(search)}"><select id="vLang">${languageOptions(filterLang,'Tất cả ngôn ngữ')}</select><select id="vStatus">${option(STATUS,filterStatus,'Mọi trạng thái')}</select><div class="row"><button class="btn ${vocabularyView==='cards'?'primary':''}" onclick="setVocabularyView('cards')">Cards</button><button class="btn ${vocabularyView==='sheet'?'primary':''}" onclick="setVocabularyView('sheet')">Sheet</button></div><label class="row"><input id="hideVocabularyMeaning" type="checkbox" ${state.profile.hideVocabularyMeaning?'checked':''}> Che nghĩa</label></div>
+  ${vocabularyListMarkup(rows)}`;
+ },
+ hub(){
+  const rows=state.learningEntries.filter(x=>(filterLang==='all'||x.languageId===filterLang)&&(!filterType||x.learningType===filterType)).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="filters card"><button class="btn primary" onclick="openHub()">+ Thêm hoạt động</button><select id="hubLang">${languageOptions(filterLang,'Tất cả ngôn ngữ')}</select><select id="hubType">${option(TYPES,filterType,'Mọi loại')}</select></div>
+  <div class="card table-wrap">${rows.length?`<table><thead><tr><th>Date</th><th>Language</th><th>Type</th><th>Source / Topic</th><th>What I learned</th><th>Takeaways</th><th>Time</th><th>Assessment</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${tag(x.languageId)}</td><td>${esc(x.learningType)}</td><td><strong>${esc(x.resource||'—')}</strong><div class="muted">${esc(x.topic||'—')}</div></td><td>${esc(x.whatLearned||'—')}</td><td>${esc(x.takeaways||'—')}</td><td>${x.timeSpent||0} phút</td><td>${x.selfAssessment||'—'}/5</td><td><button class="btn" onclick="openHub('${x.id}')">Sửa</button><button class="btn danger" onclick="removeItem('learningEntries','${x.id}')">Xóa</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Ghi lại nguồn học và buổi học trong cùng một Learning Hub.</div>'}</div>`;
+ },
+ planner(){
+  const todos=todayTodos(),todoDone=todos.filter(todo=>todo.completed).length;
+  const [weekStart]=dateRange(),weekEnd=addDays(weekStart,6),activeWeeklyIds=new Set(state.weeklyTasks.filter(x=>!x.deleted).map(x=>x.id)),dailyTasks=state.dailyTasks.filter(x=>(activeWeeklyIds.has(x.weeklyTaskId)||x.sourceTodoId)&&x.scheduledDate>=weekStart&&x.scheduledDate<=weekEnd).sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate)),dailyCompleted=dailyTasks.filter(x=>x.status==='Completed').length;
+  const dailyByDate=weekDates(weekStart,weekEnd).map(date=>{const tasks=dailyTasks.filter(x=>x.scheduledDate===date);return `<section class="card span12 ${date===today()?'today-task':''}" style="margin:0"><div class="row" style="justify-content:space-between"><h3>${dayName(date)} · ${date}${date===today()?'<span class="tag">Today</span>':''}</h3><span class="muted">${tasks.filter(x=>x.status==='Completed').length}/${tasks.length} complete</span></div>${tasks.map(task=>`<div class="list-item ${task.status==='Completed'?'completed-task':''}"><div><strong>${esc(task.title)}</strong><div class="muted">${tag(task.languageId)} · ${esc(task.category)} · ${task.estimatedMinutes} minutes · ${task.completedQuantity}/${task.targetQuantity} ${esc(task.unit||'tasks')}</div></div><button class="btn ${task.status==='Completed'?'':'primary'}" onclick="toggleDailyTask('${task.id}')">${task.status==='Completed'?'Undo completion':'Mark complete'}</button></div>`).join('')||'<div class="muted">No generated tasks.</div>'}</section>`}).join('');
+  return `<div class="grid"><section class="card span12"><h2>Weekly Tasks</h2><div class="muted" style="margin-bottom:10px">Enter one weekly goal, preview its distribution, then confirm.</div><div class="quick-task"><div class="field"><label>Task name</label><input id="quickTaskName" placeholder="e.g. Learn 20 words" onkeydown="if(event.key==='Enter')addQuickWeeklyTask()"></div><div class="field"><label>Language</label><select id="quickTaskLanguage">${taskLanguageOptions('english','All Languages')}</select></div><div class="field"><label>Category</label><select id="quickTaskCategory">${option(['Vocabulary','Grammar','Listening','Speaking','Reading','Writing'],'Vocabulary')}</select></div><div class="field"><label>Target</label><input id="quickTaskTarget" type="number" min="1" value="20"></div><div class="field"><label>Unit</label><select id="quickTaskUnit">${option(['words','lessons','exercises','minutes','pages','sessions','tasks'],'words')}</select></div><div class="field"><label>Minutes</label><input id="quickTaskMinutes" type="number" min="1" value="60"></div><div class="field"><label>Difficulty</label><select id="quickTaskDifficulty">${option(['Easy','Medium','Hard'],'Medium')}</select></div><div class="field"><label>Start date</label><input id="quickTaskStart" type="date" value="${weekStart}"></div><div class="field"><label>End date</label><input id="quickTaskEnd" type="date" value="${weekEnd}"></div><button class="btn primary" onclick="addQuickWeeklyTask()">Preview & generate</button></div>${weeklyTaskList()}</section>
+  <section class="card span12"><h2>My Todo List</h2><div class="muted">${todoDone}/${todos.length} việc hoàn thành hôm nay · todo sẽ tự thêm vào Daily Tasks của hôm nay</div><div class="todo-input" style="margin:10px 0"><input id="todoTitle" placeholder="Thêm việc cần làm..." onkeydown="if(event.key==='Enter')addTodo()"><select id="todoLanguage">${languageOptions('all','Tất cả ngôn ngữ')}</select><button class="btn primary" onclick="addTodo()">+ Thêm</button></div>${todos.map(todo=>`<div class="todo-row ${todo.completed?'done':''}"><input type="checkbox" ${todo.completed?'checked':''} onchange="toggleTodo('${todo.id}')"><div><strong>${esc(todo.title)}</strong><div class="muted">${todo.language==='all'?'Tất cả ngôn ngữ':esc(langBy(todo.language).name)} · ${esc(todo.date)}</div></div><button class="btn danger" onclick="removeTodo('${todo.id}')">Xóa</button></div>`).join('')||'<div class="empty">Chưa có todo nào hôm nay.</div>'}</section>
+  <section class="card span12"><div class="row" style="justify-content:space-between"><div><h2>Generated Daily Tasks</h2><div class="muted">Automatically created from Weekly Tasks and My Todo List.</div></div><span class="tag">${dailyCompleted}/${dailyTasks.length} complete</span></div><div class="grid" style="margin-top:12px">${dailyByDate}</div></section></div>`;
+ },
+ settings(){
+  const p=state.profile,pr=state.preferences;
+  return `<div class="grid"><section class="card span6"><h2>Learning Preferences</h2><p class="muted">Mục tiêu chung và cách phân bổ thời gian.</p><div class="two"><div class="field"><label>Thời gian/ngày (phút)</label><input id="pMinutes" type="number" min="10" max="600" value="${p.dailyMinutes}"></div><div class="field"><label>Phút tối thiểu để giữ streak</label><input id="streakMinimum" type="number" min="1" max="600" value="${p.streakMinimum}"></div></div><div class="field"><label>Study days</label><div class="row">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>`<label class="chip"><input type="checkbox" data-study-day="${day}" ${p.studyDays.includes(day)?'checked':''}> ${day}</label>`).join('')}</div></div><label class="row"><input type="checkbox" id="autoReschedule" ${p.autoReschedule?'checked':''}> Automatically reschedule unfinished daily tasks</label><div class="two"><div class="field"><label>Tuần: phút</label><input id="gWeekMinutes" type="number" min="10" value="${state.goals.weeklyMinutes}"></div><div class="field"><label>Tuần: từ mới</label><input id="gWeekWords" type="number" min="1" value="${state.goals.weeklyVocabulary}"></div></div></section>
+  <section class="card span6"><h2>Vocabulary Review</h2><p class="muted">Daily SRS targets and reminders.</p><div class="two"><div class="field"><label>New words per day</label><input id="dailyNewWords" type="number" min="0" max="100" value="${p.dailyNewWords||10}"></div><div class="field"><label>Daily review goal</label><input id="reviewGoal" type="number" min="1" max="500" value="${p.reviewGoal||20}"></div></div><div class="field"><label>Reminder times (comma-separated)</label><input id="reminderTimes" value="${esc((p.reminderTimes||['08:00','20:00']).join(', '))}" placeholder="08:00, 20:00"></div><label class="row"><input type="checkbox" id="reviewNotifications" ${p.notifications?'checked':''}> Enable browser notifications while this tab is open</label><div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn" onclick="testReviewNotification()">Test notification</button><button class="btn" onclick="downloadReviewCalendar()">Download .ics calendar</button></div><div class="muted" style="margin-top:8px">Calendar reminders work even when the app is closed.</div></section>
+  <section class="card span12"><h2>My Languages</h2><p class="muted">Mục tiêu riêng cho từng ngôn ngữ tự động cập nhật Overview và Daily Plan.</p>${state.languages.map(l=>`<div class="card" style="border-left:4px solid ${esc(l.color||'var(--primary)')}"><div class="row" style="justify-content:space-between"><h3>${l.flag} ${esc(l.name)}</h3><label class="row"><input type="checkbox" data-lang-active="${l.id}" ${l.active?'checked':''}> Active</label></div><div class="three"><div class="field"><label>Trình độ hiện tại</label><input data-lang="${l.id}" data-key="level" value="${esc(l.level)}"></div><div class="field"><label>Mục tiêu</label><input data-lang="${l.id}" data-key="target" value="${esc(l.target)}"></div><div class="field"><label>Ưu tiên</label><select data-lang="${l.id}" data-key="priorityLevel">${option(['High','Medium','Low'],l.priorityLevel||'Medium')}</select></div><div class="field"><label>Phút/ngày</label><input type="number" min="5" data-lang="${l.id}" data-key="dailyMinutes" value="${l.dailyMinutes||20}"></div><div class="field"><label>Từ mới/tháng</label><input type="number" min="1" data-lang="${l.id}" data-key="monthlyVocabulary" value="${l.monthlyVocabulary||30}"></div><div class="field"><label>Giờ/tháng</label><input type="number" min="1" data-lang="${l.id}" data-key="monthlyHours" value="${l.monthlyHours||5}"></div></div></div>`).join('')}</section>
+  <section class="card span12"><h2>Data & Backup</h2><p class="muted">Dữ liệu đang lưu trên thiết bị này. Chưa có đồng bộ đa thiết bị.</p><div class="notice">Lần sao lưu gần nhất: ${esc(state.profile.lastBackup||'chưa có')}. Hãy xuất JSON định kỳ.</div><div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn" onclick="exportData()">Xuất JSON</button><button class="btn" onclick="exportCsv()">Xuất CSV từ vựng</button><button class="btn" onclick="$('#importFile').click()">Nhập JSON</button><input id="importFile" type="file" accept=".json" hidden><button class="btn primary" onclick="saveSettings()">Lưu thay đổi</button></div></section></div>`;
+ }
+};
+function previousMonth(v){const [y,m]=v.split('-').map(Number),d=new Date(y,m-2,1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
+function weeklyReport(){
+ const start=new Date();start.setDate(start.getDate()-7);const from=dateKey(start),entries=state.learningEntries.filter(x=>x.date>=from),vocab=state.vocabulary.filter(x=>x.date>=from),skill=countBy(entries,'learningType'),language=countBy(entries,'languageId'),weak=SKILLS.filter(s=>!skill.some(([k])=>k===s))[0]||'Vocabulary';
+ const topLanguage=language[0]?.[0],minutes=entries.reduce((a,x)=>a+Number(x.timeSpent||0),0),reviews=state.reviews.filter(r=>r.date>=from).length,completed=ensurePlan().activities.filter(t=>t.status==='Completed').length;
+ return `<div class="actions" style="justify-content:flex-end"><button class="btn" onclick="window.print()">Xuất báo cáo PDF</button></div><div class="three"><div><span class="muted">Thời gian học</span><strong>${hours(minutes)}</strong></div><div><span class="muted">Từ mới / đã ôn</span><strong>${vocab.length} / ${reviews}</strong></div><div><span class="muted">Buổi / task hoàn thành</span><strong>${entries.length} / ${completed}</strong></div></div><div class="three" style="margin-top:10px"><div><span class="muted">Ngôn ngữ tiến bộ nhất</span><strong>${topLanguage?esc(langBy(topLanguage).name):'Chưa đủ dữ liệu'}</strong></div><div><span class="muted">Kỹ năng cần ưu tiên</span><strong>${esc(SKILL_VI[weak])}</strong></div><div><span class="muted">Nhịp học</span><strong>${entries.length>=5?'Ổn định':'Cần đều hơn'}</strong></div></div><div class="notice" style="margin-top:12px">Báo cáo tổng: ${entries.length<5?'tăng số ngày học trong tuần':'duy trì nhịp học hiện tại'}. Tuần tới ưu tiên ${esc(SKILL_VI[weak])} và ôn các từ đến hạn trước khi học thêm.</div>`;
+}
+function compactActivityHeat(){
+ const totals={};state.learningEntries.forEach(x=>totals[x.date]=(totals[x.date]||0)+Number(x.timeSpent||0));
+ const result=[];const end=new Date();const start=new Date(end);start.setDate(start.getDate()-364);
+ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const minutes=totals[dateKey(d)]||0,level=minutes===0?'':minutes<30?'l1':minutes<60?'l2':'l3';result.push(`<i class="${level}" title="${dateKey(d)}: ${minutes} minutes"></i>`)}
+ return result.join('');
+}
+function availableMonths(){
+ const months=new Set([today().slice(0,7)]);
+ [...state.learningEntries,...state.vocabulary,...state.reviews,...state.dailyTasks,...state.weeklyTasks].forEach(item=>{
+  const value=item.date||item.scheduledDate||item.weekStart||item.reviewDate||item.createdAt;
+  if(value&&/^\\d{4}-\\d{2}/.test(value))months.add(value.slice(0,7));
+ });
+ return [...months].sort().reverse();
+}
+function monthlyReport(){
+ const prefix=monthView,entries=state.learningEntries.filter(x=>x.date?.startsWith(prefix)),vocab=state.vocabulary.filter(x=>x.date?.startsWith(prefix)),reviews=state.reviews.filter(x=>x.date?.startsWith(prefix)),tasks=state.dailyTasks.filter(x=>x.scheduledDate?.startsWith(prefix));
+ const minutes=entries.reduce((sum,x)=>sum+Number(x.timeSpent||0),0),studyDates=new Set(entries.filter(x=>Number(x.timeSpent||0)>0).map(x=>x.date)),completed=tasks.filter(x=>x.status==='Completed').length;
+ let streak=0,best=0;const [year,month]=prefix.split('-').map(Number),days=new Date(year,month,0).getDate();
+ for(let day=1;day<=days;day++){const key=`${prefix}-${String(day).padStart(2,'0')}`;if(studyDates.has(key)){streak++;best=Math.max(best,streak)}else streak=0}
+ const daily=[];for(let day=1;day<=days;day++){const key=`${prefix}-${String(day).padStart(2,'0')}`;daily.push({label:String(day),minutes:entries.filter(x=>x.date===key).reduce((sum,x)=>sum+Number(x.timeSpent||0),0)})}
+ const weeklyMap=new Map();tasks.forEach(task=>{const d=new Date(`${task.scheduledDate}T12:00:00`),monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));const key=dateKey(monday),row=weeklyMap.get(key)||{label:monday.toLocaleDateString('en',{month:'short',day:'numeric'}),planned:0,completed:0};row.planned++;if(task.status==='Completed')row.completed++;weeklyMap.set(key,row)});
+ const weekly=[...weeklyMap.values()].sort((a,b)=>a.label.localeCompare(b.label));
+ const languageRows=state.languages.map(language=>{
+  const languageEntries=entries.filter(x=>x.languageId===language.id),languageTasks=tasks.filter(x=>x.languageId===language.id||x.languageId==='all'),languageVocab=vocab.filter(x=>x.languageId===language.id),languageReviews=reviews.filter(x=>state.vocabulary.find(v=>v.id===x.vocabularyId)?.languageId===language.id);
+  const languageCompleted=languageTasks.filter(x=>x.status==='Completed').length;
+  return {language,minutes:languageEntries.reduce((sum,x)=>sum+Number(x.timeSpent||0),0),completed:languageCompleted,planned:languageTasks.length,vocab:languageVocab.length,reviews:languageReviews.length,percent:pct(languageCompleted,languageTasks.length)};
+ });
+ const maxDaily=Math.max(60,...daily.map(x=>x.minutes)),maxMinutes=Math.max(1,...languageRows.map(x=>x.minutes)),monthGoal=pct(minutes,state.goals.monthlyHours*60);
+ const options=availableMonths().map(value=>`<option value="${value}"${value===monthView?' selected':''}>${monthName(value)}</option>`).join('');
+ return `<section class="card span12"><div class="row" style="justify-content:space-between"><div><h2>Monthly Learning Report</h2><div class="muted">Data for ${monthName(monthView)}</div></div><div class="field" style="min-width:220px;margin:0"><label>Month Selector</label><select id="monthlyReportMonth">${options}</select></div></div>
+ <div class="report-grid" style="margin-top:12px"><div><div class="muted">Study days</div><div class="metric">${studyDates.size}</div></div><div><div class="muted">Study time</div><div class="metric">${hours(minutes)}</div></div><div><div class="muted">Completed / planned tasks</div><div class="metric">${completed}/${tasks.length}</div></div><div><div class="muted">Completion rate</div><div class="metric">${pct(completed,tasks.length)}%</div></div><div><div class="muted">Vocabulary learned</div><div class="metric">${vocab.length}</div></div><div><div class="muted">Vocabulary reviewed</div><div class="metric">${reviews.length}</div></div><div><div class="muted">Learning streak</div><div class="metric">${best} days</div></div><div><div class="muted">Monthly goal</div><div class="metric">${monthGoal}%</div></div></div>
+ <div class="grid" style="margin-top:12px"><div class="card span6" style="margin:0"><h3>Daily study time</h3><div class="chart">${daily.map(x=>`<div class="chart-bar" title="${x.label}: ${x.minutes} minutes"><span>${x.minutes||''}</span><i style="height:${Math.max(3,pct(x.minutes,maxDaily)*100)}%"></i><span>${x.label}</span></div>`).join('')}</div></div><div class="card span6" style="margin:0"><h3>Weekly task progress</h3>${weekly.length?weekly.map(x=>`<div class="progress"><span>${esc(x.label)}</span>${bar(x.completed,x.planned)}<span>${x.completed}/${x.planned}</span></div>`).join(''):'<div class="empty">No planned daily tasks for this month.</div>'}</div><div class="card span6" style="margin:0"><h3>Task completion</h3><div class="donut-wrap"><div class="donut" style="--progress:${pct(completed,tasks.length)*3.6}deg"><strong>${pct(completed,tasks.length)}%</strong></div><div><div class="metric">${completed}/${tasks.length}</div><div class="muted">completed tasks</div></div></div></div><div class="card span6" style="margin:0"><h3>Language distribution</h3><div class="chart">${languageRows.map(x=>`<div class="chart-bar" title="${x.language.name}: ${x.minutes} minutes"><span>${x.minutes}</span><i style="height:${Math.max(3,pct(x.minutes,maxMinutes)*100)}%"></i><span>${esc(x.language.name)}</span></div>`).join('')}</div></div><div class="card span12" style="margin:0"><div class="row" style="justify-content:space-between"><h3>Activity heatmap</h3><span class="muted">Last 365 days</span></div><div class="mini-heatmap">${compactActivityHeat()}</div></div></div>
+ <div class="progress" style="margin-top:12px"><span>Monthly learning goal</span>${bar(minutes,state.goals.monthlyHours*60)}<span>${hours(minutes)} / ${state.goals.monthlyHours}h</span></div>
+ <h3 style="margin-top:14px">Language Breakdown</h3><div class="comparison">${languageRows.map(x=>`<div class="comparison-card"><strong>${x.language.flag} ${esc(x.language.name)}</strong><div class="muted">${hours(x.minutes)} study time</div><div class="progress"><span>Tasks</span>${bar(x.completed,x.planned)}<span>${x.completed}/${x.planned}</span></div><div class="muted">${x.vocab} learned · ${x.reviews} reviewed · ${x.percent}% complete</div></div>`).join('')}</div></section>`;
+}
+function openCheckIn(){
+ const plan=ensurePlan();
+ const rows=plan.activities.map(t=>`<div class="list-item"><div><strong>${esc(t.title)}</strong><div class="muted">${tag(t.languageId)} · ${t.duration} phút</div></div><select data-check-task="${t.id}">${option(['Pending','Completed','Partial','Skipped'],t.status==='Pending'?'Pending':t.status)}</select></div>`).join('');
+ openModal('Daily learning check-in',`<div class="notice">Chỉ ghi những hoạt động bạn thực sự hoàn thành. Các trạng thái sẽ được lưu sau khi xác nhận.</div>${rows}<div class="field"><label>Khó khăn gặp phải</label><textarea id="ciDifficulty"></textarea></div><div class="field"><label>Điểm tự tin (1–5)</label><select id="ciScore">${option(['1','2','3','4','5'],'3')}</select></div>`,()=>{
+  const statuses=[...document.querySelectorAll('[data-check-task]')];
+  if(!statuses.some(e=>['Completed','Partial'].includes(e.value)))return alert('Chọn ít nhất một hoạt động đã hoàn thành hoặc hoàn thành một phần.');
+  statuses.forEach(e=>{const task=plan.activities.find(t=>t.id===e.dataset.checkTask);if(!task)return;task.status=e.value;if(e.value==='Completed'&&!task.entryId){const entry={id:uid(),date:today(),languageId:task.languageId,learningType:task.type==='Review'?'Vocabulary':task.type,timeSpent:task.duration,difficulty:3,mood:'Focused',topic:task.title,whatLearned:task.objective,takeaways:'',selfAssessment:+$('#ciScore').value,completed:true,planTaskId:task.id};state.learningEntries.push(entry);task.entryId=entry.id}});
+  state.notes[`checkin-${today()}`]={difficulty:$('#ciDifficulty').value.trim(),score:+$('#ciScore').value,date:today(),completed:statuses.filter(e=>e.value==='Completed').length,partial:statuses.filter(e=>e.value==='Partial').length};
+  save();closeModal();showToast('Đã lưu check-in và cập nhật Learning Hub');render();tab='planner';render();
+ });
+}
+function openModal(title,html,onSave){document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="modal"><div class="modal-panel"><div class="modal-head"><h2>${title}</h2><button class="icon" onclick="closeModal()">×</button></div>${html}<div class="actions" style="margin-top:14px"><button class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" id="modalSave">Lưu</button></div></div></div>`);$('#modalSave').onclick=onSave}
+function closeModal(){ $('#modal')?.remove();previewState=null;reviewSession=null}
+function openLanguage(id=''){
+ const x=id?state.languages.find(l=>l.id===id):{id:uid(),name:'',flag:'🌐',level:'A1',target:'A2',priority:state.languages.length+1,active:true,customFields:[],canDo:{}};
+ const level=x.level&&CEFR_CAN_DO[x.level]?x.level:'A1',checks=CEFR_CAN_DO[level].map((text,i)=>`<label class="row"><input type="checkbox" data-can-do="${i}" ${x.canDo?.[i]?'checked':''}> ${esc(text)}</label>`).join('');
+ openModal(id?'Sửa ngôn ngữ':'Thêm ngôn ngữ',`<div class="two"><div class="field"><label>Tên ngôn ngữ</label><input id="lName" value="${esc(x.name)}"></div><div class="field"><label>Flag / ký hiệu</label><input id="lFlag" value="${esc(x.flag)}"></div></div><div class="two"><div class="field"><label>Trình độ hiện tại</label><select id="lLevel">${option(Object.keys(CEFR_CAN_DO),x.level)}</select></div><div class="field"><label>Mục tiêu</label><select id="lTarget">${option(Object.keys(CEFR_CAN_DO),x.target)}</select></div></div><div class="field"><label>Ưu tiên (1 cao nhất)</label><input id="lPriority" type="number" min="1" value="${x.priority}"></div><div class="field"><label>Custom fields (comma-separated)</label><input id="lCustom" value="${esc((x.customFields||[]).join(', '))}"></div><details open><summary>CEFR can-do checklist · ${level}</summary>${checks}</details>`,()=>{
+  const name=$('#lName').value.trim();if(!name)return alert('Nhập tên ngôn ngữ.');
+  const canDo={};document.querySelectorAll('[data-can-do]').forEach(e=>canDo[e.dataset.canDo]=e.checked);
+  const data={name,flag:$('#lFlag').value.trim()||'🌐',level:$('#lLevel').value,target:$('#lTarget').value,priority:+$('#lPriority').value||1,active:x.active!==false,customFields:$('#lCustom').value.split(',').map(v=>v.trim()).filter(Boolean),canDo};
+  if(id)Object.assign(state.languages.find(l=>l.id===id),data);else state.languages.push({id:uid(),...data});
+  save();closeModal();render();
+ });
+}
+function archiveLanguage(id){const l=state.languages.find(x=>x.id===id);l.active=!l.active;save();render()}
+function vocabularyTemplate(languageId,x={}){return (VOCAB_FIELDS[languageId]||[]).map(([key,label])=>`<div class="field"><label>${esc(label)}</label><input data-template="${key}" value="${esc(x[key]||'')}"></div>`).join('')}
+function renderVocabularyTemplate(languageId){const template=$('#vocabTemplate');if(template)template.innerHTML=vocabularyTemplate(languageId)}
+function openVocabulary(id=''){
+ const x=id?state.vocabulary.find(v=>v.id===id):{languageId:filterLang==='all'?'english':filterLang,date:today(),status:'Learning',reviewDate:today()};
+ const l=langBy(x.languageId),customFields=(l.customFields||[]).map(f=>`<div class="field"><label>${esc(f)}</label><input data-custom="${esc(f)}" value="${esc(x.custom?.[f]||'')}"></div>`).join('');
+ const topics=vocabularyTopicOptions();
+ openModal(id?'Sửa từ vựng':'Thêm từ vựng',`<fieldset class="form-section"><legend>1 · Basic information</legend><div class="form-grid"><div class="field"><label>Language</label><select id="vLang" onchange="renderVocabularyTemplate(this.value)">${option(state.languages.map(x=>x.id),x.languageId)}</select></div><div class="field"><label>Date</label><input id="vDate" type="date" value="${esc(x.date)}"></div><div class="field"><label>Word / Phrase</label><input id="vTerm" value="${esc(x.term||'')}"></div><div class="field"><label>Type</label><select id="vType">${option(['Noun','Verb','Adjective','Adverb','Phrase','Expression','Sentence'],x.type||'Noun','Select word type')}</select></div><div class="field"><label>Topic</label><input id="vTopic" list="vocabularyTopics" value="${esc(x.topic||'')}" placeholder="Choose or enter a topic"><datalist id="vocabularyTopics">${topics.map(topic=>`<option value="${esc(topic)}"></option>`).join('')}</datalist></div><div class="field"><label>Status</label><select id="vStatus">${option(STATUS,x.status)}</select></div></div></fieldset>
+ <fieldset class="form-section"><legend>2 · Meaning & context</legend><div class="form-grid"><div class="field"><label>Meaning (EN)</label><input id="vEn" value="${esc(x.meaningEn||'')}"></div><div class="field"><label>Meaning (VN)</label><input id="vVi" value="${esc(x.meaningVi||'')}"></div><div class="field"><label>Example sentence</label><textarea id="vExample">${esc(x.example||'')}</textarea></div><div class="field"><label>Context / usage</label><textarea id="vContext">${esc(x.context||'')}</textarea></div><div class="field"><label>Common mistakes</label><textarea id="vMistakes">${esc(x.mistakes||'')}</textarea></div><div class="field"><label>Translation / notes</label><textarea id="vTranslation">${esc(x.translation||'')}</textarea></div></div></fieldset>
+ <fieldset class="form-section"><legend>3 · Learning details</legend><div class="form-grid"><div class="field"><label>Difficulty</label><select id="vDifficulty">${option(['Easy','Medium','Hard'],x.difficulty||'Medium')}</select></div><div class="field"><label>Confidence</label><input id="vConfidence" type="number" min="1" max="5" value="${x.confidence||3}"></div><div class="field"><label>Last reviewed</label><input id="vLastReviewed" type="date" value="${esc(x.lastReviewed||'')}"></div><div class="field"><label>Next review</label><input id="vReview" type="date" value="${esc(x.reviewDate||today())}"></div></div><details><summary>Language-specific fields</summary><div class="language-fields" id="vocabTemplate">${vocabularyTemplate(x.languageId,x)}</div></details>${customFields?`<details><summary>Custom fields</summary><div class="language-fields">${customFields}</div></details>`:''}</fieldset>`,()=>{
+  const term=$('#vTerm').value.trim();if(!term)return alert('Nhập từ hoặc cụm từ.');
+  const custom={},templateData={};document.querySelectorAll('[data-custom]').forEach(e=>custom[e.dataset.custom]=e.value.trim());document.querySelectorAll('[data-template]').forEach(e=>templateData[e.dataset.template]=e.value.trim());
+  const data={languageId:$('#vLang').value,date:$('#vDate').value,term,type:$('#vType').value,topic:$('#vTopic').value.trim(),status:$('#vStatus').value,difficulty:$('#vDifficulty').value,confidence:Math.max(1,Math.min(5,+$('#vConfidence').value||3)),meaningEn:$('#vEn').value.trim(),meaningVi:$('#vVi').value.trim(),example:$('#vExample').value.trim(),context:$('#vContext').value.trim(),mistakes:$('#vMistakes').value.trim(),translation:$('#vTranslation').value.trim(),lastReviewed:$('#vLastReviewed').value,reviewDate:$('#vReview').value,...templateData,custom};
+  if(id)Object.assign(state.vocabulary.find(v=>v.id===id),data);else state.vocabulary.push({id:uid(),...data,reviewCount:0});save();closeModal();render();
+ });
+}
+function openVocabularyDetail(id){
+ const v=state.vocabulary.find(x=>x.id===id);if(!v)return;
+ const languageCode={english:'en-US',chinese:'zh-CN',french:'fr-FR',japanese:'ja-JP',korean:'ko-KR'}[v.languageId]||'en-US';
+ const languageDetails=(VOCAB_FIELDS[v.languageId]||[]).map(([key,label])=>`<div><span class="muted">${esc(label)}</span><strong>${esc(v[key]||'—')}</strong></div>`).join('');
+ const customDetails=Object.entries(v.custom||{}).map(([key,value])=>`<div><span class="muted">${esc(key)}</span><strong>${esc(value||'—')}</strong></div>`).join('');
+ openModal(`${v.term} · Vocabulary Detail`,`<div class="row">${tag(v.languageId)}<span class="tag">${esc(v.status)}</span><span class="muted">${esc(v.type||'Vocabulary')} · ${esc(v.topic||'No topic')}</span></div><h2 style="margin:12px 0 4px">${esc(v.term)}</h2><div class="metric" style="font-size:20px;color:var(--primary)">${esc(v.meaningEn||v.meaningVi||'—')}</div><div class="muted">${esc(v.meaningVi||'')}</div><div class="vocab-meta"><span>Example</span><strong>${esc(v.example||'—')}</strong><span>Context</span><strong>${esc(v.context||'—')}</strong><span>Common mistakes</span><strong>${esc(v.mistakes||'—')}</strong><span>Translation / notes</span><strong>${esc(v.translation||'—')}</strong><span>Difficulty</span><strong>${esc(v.difficulty||'Medium')}</strong><span>Confidence</span><strong>${v.confidence||3}/5</strong><span>Last reviewed</span><strong>${esc(v.lastReviewed||'—')}</strong><span>Next review</span><strong>${esc(v.reviewDate||'—')}</strong><span>Interval</span><strong>${Number(v.interval||0)} days</strong><span>Reviews</span><strong>${Number(v.reviewCount||0)}</strong></div><details open><summary>Language-specific details</summary><div class="vocab-meta">${languageDetails||'<span>No language-specific fields.</span>'}</div></details>${customDetails?`<details><summary>Custom fields</summary><div class="vocab-meta">${customDetails}</div></details>`:''}<div class="actions" style="justify-content:flex-start;margin-top:14px"><button class="btn" onclick="speakVocabulary('${v.id}','${languageCode}')">🔊 Pronounce</button><button class="btn" onclick="closeModal();openVocabulary('${v.id}')">Edit</button><button class="btn primary" onclick="closeModal();startReviewSession(['${v.id}'])">Review</button><button class="btn danger" onclick="closeModal();removeItem('vocabulary','${v.id}')">Delete</button></div>`,()=>closeModal());
+ $('#modalSave').textContent='Close';
+}
+function openExternalVocabulary(){
+ const selectedLanguage=filterLang==='all'?'english':filterLang;
+ openModal('Add real-life vocabulary',`<div class="notice">Add up to 3 words encountered outside the app. They will count toward today's learning plan.</div><div class="field"><label>Language</label><select id="externalLanguage">${taskLanguageOptions(selectedLanguage,'All Languages')}</select></div>${[1,2,3].map(index=>`<div class="two"><div class="field"><label>Word ${index}</label><input id="externalWord${index}" placeholder="Word or phrase"></div><div class="field"><label>Meaning</label><input id="externalMeaning${index}" placeholder="Meaning"></div></div>`).join('')}`,()=>{
+  let added=0;
+  const languageId=$('#externalLanguage').value;
+  for(let index=1;index<=3;index++){const term=$(`#externalWord${index}`).value.trim(),meaning=$(`#externalMeaning${index}`).value.trim();if(!term&&!meaning)continue;if(!term||!meaning)return alert(`Complete word ${index} and its meaning.`);state.vocabulary.push({id:uid(),languageId,date:today(),term,meaningEn:meaning,meaningVi:'',status:'New',reviewDate:'',reviewCount:0,externalVocabulary:true});added++}
+  if(!added)return alert('Enter at least one word.');
+  save();closeModal();render();showToast(`Added ${added} real-life word${added===1?'':'s'}`);
+ });
+}
+function vocabularyTopicOptions(){
+ return [...new Set([...VOCAB_TOPICS,...state.vocabulary.map(v=>v.topic).filter(Boolean)])].sort();
+}
+function parseRows(text){return text.trim().split(/\r?\n/).map(line=>line.includes('\t')?line.split('\t'):line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(v=>v.replace(/^"|"$/g,'').replaceAll('""','"')))}
+let excelRows=[],excelRawRows=[],excelFileName='';
+const excelAliases={
+ term:['word / phrase','word','phrase','term','từ','từ/cụm từ','chữ hán'],
+ language:['language','ngôn ngữ'],
+ type:['type','loại','part of speech'],
+ topic:['topic','chủ đề'],
+ date:['date added','date','ngày thêm','ngày học'],
+ meaningEn:['meaning (en)','meaning en','english meaning','definition'],
+ meaningVi:['meaning (vn)','meaning vn','vietnamese meaning','nghĩa','nghĩa tiếng việt'],
+ pronunciation:['pronunciation','ipa','pinyin','phát âm'],
+ wordFamilies:['word families','word family','từ cùng họ'],
+ collocations:['collocations','top collocations'],
+ synonyms:['synonyms','đồng nghĩa'],
+ antonyms:['antonyms','trái nghĩa'],
+ relatedWords:['related words','từ liên quan'],
+ example:['example sentence','example','ví dụ'],
+ translation:['translation','dịch','bản dịch'],
+ context:['context / usage','context','usage','ngữ cảnh'],
+ mistakes:['common mistakes','mistakes','lỗi thường gặp'],
+ source:['source','nguồn'],
+ status:['status','trạng thái'],
+ difficulty:['difficulty','độ khó'],
+ lastReviewed:['last reviewed','ngày ôn gần nhất'],
+ reviewDate:['review date','next review','ngày ôn tập','ngày ôn tiếp theo'],
+ reviewCount:['review count','số lần ôn'],
+ confidence:['confidence','mức độ tự tin'],
+ chineseCharacters:['chinese characters','hán tự'],
+ pinyin:['pinyin'],
+ radical:['radical','bộ thủ'],
+ strokeCount:['stroke count','số nét'],
+ measureWords:['measure words','lượng từ'],
+ hsk:['hsk level','hsk'],
+ gender:['gender','giới từ'],
+ plural:['plural form','dạng số nhiều'],
+ conjugation:['conjugation','chia động từ'],
+ wordFormation:['word formation','cấu tạo từ'],
+ prefix:['prefix','tiền tố'],
+ suffix:['suffix','hậu tố']
+};
+function normalizeHeader(value){return String(value||'').trim().toLowerCase().replace(/\s+/g,' ').replace(/[–—]/g,'-')}
+function excelValue(row,keys){for(const key of keys){const found=Object.keys(row).find(k=>normalizeHeader(k)===normalizeHeader(key));if(found!==undefined&&row[found]!==undefined&&row[found]!==null&&String(row[found]).trim()!=='' )return String(row[found]).trim()}return ''}
+function parseExcelRows(rows,language){
+ return rows.map(row=>{
+  const term=excelValue(row,excelAliases.term),rowLanguage=excelValue(row,excelAliases.language);
+  const normalizedLanguage=(rowLanguage||language).toLowerCase();
+  const languageId=normalizedLanguage.includes('english')?'english':normalizedLanguage.includes('chinese')||normalizedLanguage.includes('mandarin')||normalizedLanguage.includes('trung')?'chinese':normalizedLanguage.includes('french')||normalizedLanguage.includes('pháp')?'french':language;
+  const status=excelValue(row,excelAliases.status),difficulty=excelValue(row,excelAliases.difficulty);
+  const date=excelValue(row,excelAliases.date),reviewDate=excelValue(row,excelAliases.reviewDate);
+  return {id:uid(),languageId,term,type:excelValue(row,excelAliases.type),topic:excelValue(row,excelAliases.topic),date:date||today(),meaningEn:excelValue(row,excelAliases.meaningEn),meaningVi:excelValue(row,excelAliases.meaningVi),pronunciation:excelValue(row,excelAliases.pronunciation)||excelValue(row,excelAliases.pinyin),wordFamilies:excelValue(row,excelAliases.wordFamilies),collocations:excelValue(row,excelAliases.collocations),synonyms:excelValue(row,excelAliases.synonyms),antonyms:excelValue(row,excelAliases.antonyms),relatedWords:excelValue(row,excelAliases.relatedWords),example:excelValue(row,excelAliases.example),translation:excelValue(row,excelAliases.translation),context:excelValue(row,excelAliases.context),mistakes:excelValue(row,excelAliases.mistakes),source:excelValue(row,excelAliases.source),status:STATUS.includes(status)?status:'Learning',difficulty:['Easy','Medium','Hard'].includes(difficulty)?difficulty:'Medium',lastReviewed:excelValue(row,excelAliases.lastReviewed),reviewDate:reviewDate||today(),reviewCount:+excelValue(row,excelAliases.reviewCount)||0,confidence:+excelValue(row,excelAliases.confidence)||3,chineseCharacters:excelValue(row,excelAliases.chineseCharacters),pinyin:excelValue(row,excelAliases.pinyin),radical:excelValue(row,excelAliases.radical),strokeCount:excelValue(row,excelAliases.strokeCount),measureWords:excelValue(row,excelAliases.measureWords),hsk:excelValue(row,excelAliases.hsk),gender:excelValue(row,excelAliases.gender),plural:excelValue(row,excelAliases.plural),conjugation:excelValue(row,excelAliases.conjugation),wordFormation:excelValue(row,excelAliases.wordFormation),prefix:excelValue(row,excelAliases.prefix),suffix:excelValue(row,excelAliases.suffix)};
+ }).filter(x=>x.term);
+}
+function openExcelImport(){
+ openModal('Nhập từ vựng từ Excel',`<div class="notice">Hỗ trợ .xlsx, .xls và .csv. Hàng đầu tiên phải là tiêu đề; từ trùng sẽ được đánh dấu và không ghi đè.</div><div class="actions" style="justify-content:flex-start"><button class="btn" onclick="downloadExcelTemplate()">Tải mẫu Excel</button></div><div class="field"><label>Ngôn ngữ mặc định</label><select id="excelLanguage">${option(state.languages.map(x=>x.id),filterLang==='all'?'english':filterLang)}</select></div><div class="field"><label>File Excel / CSV</label><input id="excelFile" type="file" accept=".xlsx,.xls,.csv"></div><div id="excelPreview"></div>`,saveExcelImport);
+ $('#excelFile').addEventListener('change',readExcelFile);
+ $('#excelLanguage').addEventListener('change',previewExcelSheet);
+}
+function downloadExcelTemplate(){
+ const headers=['Word / Phrase','Language','Type','Topic','Date Added','Meaning (EN)','Meaning (VN)','Pronunciation','Word Families','Collocations','Synonyms','Antonyms','Related Words','Example Sentence','Translation','Context / Usage','Common Mistakes','Source','Status','Difficulty','Last Reviewed','Review Date','Review Count','Confidence','Chinese Characters','Pinyin','Radical','Stroke Count','Measure Words','HSK Level','Gender','Plural Form','Conjugation','Word Formation','Prefix','Suffix'];
+ const example=['hello','English','Phrase','Daily Life',today(),'a greeting','xin chào','/həˈloʊ/','hello there','say hello','greetings','goodbye','hi','Hello, how are you?','Xin chào, bạn khỏe không?','Informal','Avoid using it in formal writing','Conversation','Learning','Easy','','',0,3,'','','','','','','','','','','',''];
+ const rows=[headers,example].map(row=>`<tr>${row.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('');
+ download(new Blob([`<html><head><meta charset="utf-8"></head><body><table>${rows}</table></body></html>`],{type:'application/vnd.ms-excel'}),'vocabulary-template.xls');
+}
+async function readExcelFile(event){
+ const file=event.target.files?.[0];if(!file)return;
+ if(!window.readXlsxFile)return alert('Không tải được bộ đọc Excel. Hãy tải lại trang rồi thử lại.');
+ try{
+  excelFileName=file.name;
+  let table;
+  if(file.name.toLowerCase().endsWith('.csv')){const rows=parseRows(await file.text());table=rows.map(row=>row.map(value=>value.trim()))}
+  else if(file.name.toLowerCase().endsWith('.xls')){const html=await file.text(),doc=new DOMParser().parseFromString(html,'text/html'),rows=[...doc.querySelectorAll('table tr')].map(row=>[...row.querySelectorAll('th,td')].map(cell=>cell.textContent.trim()));table=rows}
+  else {const parsed=await window.readXlsxFile(file);table=Array.isArray(parsed?.[0])?parsed:parsed?.[0]?.data||[]}
+  if(table.length<2)return alert('File cần có hàng tiêu đề và ít nhất một dòng dữ liệu.');
+  const headers=table[0].map(String),data=table.slice(1).map(row=>Object.fromEntries(headers.map((header,index)=>[header,row[index]??''])));
+  excelRawRows=data;
+  excelRows=parseExcelRows(excelRawRows,$('#excelLanguage').value);
+  previewExcelSheet();
+ }catch{alert('Không thể đọc file. Hãy kiểm tra định dạng .xlsx hoặc .csv.')}
+}
+function previewExcelSheet(){
+ const parsed=parseExcelRows(excelRawRows,$('#excelLanguage').value);excelRows=parsed;if(!parsed.length){$('#excelPreview').innerHTML='<div class="notice">Không tìm thấy dòng hợp lệ. Hãy kiểm tra cột Word / Phrase.</div>';return}
+ const duplicates=parsed.filter(row=>state.vocabulary.some(v=>v.languageId===row.languageId&&v.term.toLowerCase()===row.term.toLowerCase()));
+ $('#excelPreview').innerHTML=`<div class="notice">${parsed.length} dòng hợp lệ · ${duplicates.length} từ trùng sẽ bỏ qua.</div><div class="table-wrap"><table><thead><tr><th>Language</th><th>Word / Phrase</th><th>Topic</th><th>Meaning (VN)</th><th>Status</th><th>Kết quả</th></tr></thead><tbody>${parsed.slice(0,50).map(row=>`<tr><td>${esc(langBy(row.languageId).name)}</td><td>${esc(row.term)}</td><td>${esc(row.topic||'—')}</td><td>${esc(row.meaningVi||'—')}</td><td>${esc(row.status)}</td><td>${duplicates.includes(row)?'<span class="tag">Trùng</span>':'Sẵn sàng'}</td></tr>`).join('')}</tbody></table></div>${parsed.length>50?`<div class="muted">Hiển thị 50/${parsed.length} dòng.</div>`:''}`;
+}
+function saveExcelImport(){
+ if(!excelRows.length)return alert('Chưa có dữ liệu hợp lệ để nhập.');
+ let added=0;excelRows.forEach(row=>{if(state.vocabulary.some(v=>v.languageId===row.languageId&&v.term.toLowerCase()===row.term.toLowerCase()))return;state.vocabulary.push(row);added++});
+ save();closeModal();render();showToast(`Đã nhập ${added} từ từ ${excelFileName}`);
+}
+function openHub(id=''){const x=id?state.learningEntries.find(e=>e.id===id):{languageId:filterLang==='all'?'english':filterLang,date:today(),learningType:'Reading',timeSpent:30,selfAssessment:3,difficulty:3,mood:'Neutral'};openModal(id?'Sửa Learning Hub':'Thêm hoạt động',`<div class="two"><div class="field"><label>Date</label><input id="eDate" type="date" value="${esc(x.date)}"></div><div class="field"><label>Language</label><select id="eLang">${option(state.languages.map(l=>l.id),x.languageId)}</select></div></div><div class="two"><div class="field"><label>Learning type</label><select id="eType">${option(TYPES,x.learningType)}</select></div><div class="field"><label>Time spent (minutes)</label><input id="eTime" type="number" min="1" value="${x.timeSpent||30}"></div></div><div class="two"><div class="field"><label>Độ khó (1–5)</label><select id="eDifficulty">${option(['1','2','3','4','5'],String(x.difficulty||3))}</select></div><div class="field"><label>Tâm trạng</label><select id="eMood">${option(['Low','Neutral','Good','Focused','Tired'],x.mood||'Neutral')}</select></div></div><div class="field"><label>Source / Resource</label><input id="eResource" value="${esc(x.resource||'')}"></div><div class="field"><label>URL / File</label><input id="eUrl" value="${esc(x.url||'')}"></div><div class="field"><label>Topic</label><input id="eTopic" value="${esc(x.topic||'')}"></div><div class="field"><label>What I learned</label><textarea id="eLearned">${esc(x.whatLearned||'')}</textarea></div><div class="field"><label>Key takeaways</label><textarea id="eTakeaways">${esc(x.takeaways||'')}</textarea></div><div class="field"><label>New vocabulary</label><input id="eVocab" value="${esc(x.newVocabulary||'')}"></div><div class="two"><div class="field"><label>Self-assessment 1–5</label><select id="eAssessment">${option(['1','2','3','4','5'],String(x.selfAssessment||3))}</select></div><div class="field"><label>Notes</label><input id="eNotes" value="${esc(x.notes||'')}"></div></div>`,()=>{const data={date:$('#eDate').value,languageId:$('#eLang').value,learningType:$('#eType').value,timeSpent:+$('#eTime').value||0,difficulty:+$('#eDifficulty').value||3,mood:$('#eMood').value,resource:$('#eResource').value.trim(),url:$('#eUrl').value.trim(),topic:$('#eTopic').value.trim(),whatLearned:$('#eLearned').value.trim(),takeaways:$('#eTakeaways').value.trim(),newVocabulary:$('#eVocab').value.trim(),selfAssessment:+$('#eAssessment').value,notes:$('#eNotes').value.trim(),completed:true};if(id)Object.assign(state.learningEntries.find(e=>e.id===id),data);else state.learningEntries.push({id:uid(),...data});save();closeModal();render()})}
+function openReview(id){startReviewSession([id])}
+function reviewIntervals(v,rating){
+ const count=Number(v.reviewCount||0),ease=Number(v.ease||2.5),interval=Number(v.interval||0);
+ if(rating==='Again')return {interval:0,ease:Math.max(1.3,ease-.2)};
+ if(rating==='Hard')return {interval:Math.max(1,Math.round(interval*1.2)),ease:Math.max(1.3,ease-.15)};
+ if(rating==='Good')return {interval:count===0?2:Math.max(2,Math.round(interval*ease)),ease};
+ return {interval:count===0?4:Math.max(4,Math.round(interval*ease*1.3)),ease:Math.min(3,ease+.15)};
+}
+function startReviewSession(ids){
+ const queue=ids?ids.map(id=>state.vocabulary.find(v=>v.id===id)).filter(Boolean):reviewQueueVocabulary();
+ if(!queue.length){showToast('Không có từ nào cần ôn');return}
+ reviewSession={ids:queue.map(v=>v.id),index:0,revealed:false,remembered:0,forgotten:0};
+ openReviewSession();
+}
+function openReviewSession(){
+ if(!reviewSession)return;
+ $('#modal')?.remove();
+ if(reviewSession.index>=reviewSession.ids.length){
+  const total=reviewSession.ids.length,percent=total?Math.round(reviewSession.remembered/total*100):0;
+  openModal('Review session complete',`<div class="empty"><div class="empty-illustration">🎉</div><h2>${percent}% remembered</h2><div class="muted">${reviewSession.remembered} remembered · ${reviewSession.forgotten} forgotten · ${total} total</div></div>`,()=>closeReviewSession());
+  $('#modalSave').textContent='Finish';
+  return;
+ }
+ const v=state.vocabulary.find(x=>x.id===reviewSession.ids[reviewSession.index]);if(!v){reviewSession.index++;openReviewSession();return}
+ const languageCode={english:'en-US',chinese:'zh-CN',french:'fr-FR',japanese:'ja-JP',korean:'ko-KR'}[v.languageId]||'en-US';
+ const gradeLabels={Again:'Review soon',Hard:formatReviewInterval(reviewIntervals(v,'Hard').interval),Good:formatReviewInterval(reviewIntervals(v,'Good').interval),Easy:formatReviewInterval(reviewIntervals(v,'Easy').interval)};
+ openModal(`Review · ${reviewSession.index+1}/${reviewSession.ids.length}`,`<div class="bar"><i style="width:${pct(reviewSession.index,reviewSession.ids.length)}%"></i></div><div class="review-card" style="margin-top:12px"><div class="row" style="justify-content:space-between">${tag(v.languageId)}<span class="tag">${esc(v.status)}</span></div><h2 style="font-size:30px;margin:18px 0 8px">${esc(v.term)}</h2><div class="muted">${esc(v.type||'Vocabulary')} · ${esc(v.topic||'No topic')}</div><button class="btn" onclick="speakVocabulary('${v.id}','${languageCode}')">🔊 Pronounce</button><div id="reviewAnswer" class="notice" style="margin-top:14px;display:${reviewSession.revealed?'block':'none'}"><strong>${esc(v.meaningEn||v.meaningVi||'—')}</strong><div>${esc(v.meaningVi||'')}</div><div class="muted">${esc(v.example||'')}</div></div><button class="btn primary" id="revealAnswer" onclick="revealReviewAnswer()" style="${reviewSession.revealed?'display:none':'margin-top:16px'}">Show answer</button></div><div class="review-answer" id="reviewGrades" style="${reviewSession.revealed?'':'display:none'}"><button class="btn danger" onclick="answerReviewSession('Again')">Again<br><small>${esc(gradeLabels.Again)}</small></button><button class="btn" onclick="answerReviewSession('Hard')">Hard<br><small>${esc(gradeLabels.Hard)}</small></button><button class="btn" onclick="answerReviewSession('Good')">Good<br><small>${esc(gradeLabels.Good)}</small></button><button class="btn" onclick="answerReviewSession('Easy')">Easy<br><small>${esc(gradeLabels.Easy)}</small></button></div>`,()=>closeReviewSession());
+ $('#modalSave').textContent='Exit session';
+}
+function revealReviewAnswer(){
+ if(!reviewSession)return;
+ reviewSession.revealed=true;
+ $('#reviewAnswer').style.display='block';
+ $('#revealAnswer').style.display='none';
+ $('#reviewGrades').style.display='grid';
+}
+function speakVocabulary(id,language){
+ const v=state.vocabulary.find(x=>x.id===id);if(!v||!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(v.term);utterance.lang=language;speechSynthesis.speak(utterance);
+}
+function answerReviewSession(rating){
+ if(!reviewSession)return;
+ const v=state.vocabulary.find(x=>x.id===reviewSession.ids[reviewSession.index]);if(!v)return;
+ answerReview(v.id,rating,false);
+ if(rating!=='Again')reviewSession.remembered++;
+ else reviewSession.forgotten++;
+ reviewSession.index++;
+ reviewSession.revealed=false;
+ openReviewSession();
+}
+function closeReviewSession(){reviewSession=null;closeModal();render()}
+function answerReview(id,rating){
+ const v=state.vocabulary.find(x=>x.id===id),previousStatus=v.status,count=Number(v.reviewCount||0),confidence={Again:1,Hard:2,Good:4,Easy:5};
+ const adaptive=reviewIntervals(v,rating),next=new Date();
+ if(adaptive.interval===0)next.setMinutes(next.getMinutes()+10);else next.setDate(next.getDate()+adaptive.interval);
+ v.reviewDate=dateKey(next);v.lastReviewed=today();v.reviewCount=count+1;v.confidence=confidence[rating];v.status=rating==='Again'?'Learning':rating==='Easy'?'Mastered':'Known';
+ v.ease=adaptive.ease;v.interval=adaptive.interval;
+ const existing=state.reviews.find(r=>r.vocabularyId===id&&r.date===today());
+ if(existing)Object.assign(existing,{rating,date:today(),nextReview:v.reviewDate,confidence:v.confidence,previousStatus});else state.reviews.push({id:uid(),vocabularyId:id,rating,date:today(),nextReview:v.reviewDate,confidence:v.confidence,previousStatus});
+ save();
+ if(arguments[2]!==false){closeModal();render()}
+}
+function updateVocabularyStatus(id,status){
+ const vocabulary=state.vocabulary.find(v=>v.id===id);
+ if(!vocabulary||!STATUS.includes(status))return;
+ vocabulary.status=status;
+ if(status==='New'){vocabulary.reviewDate='';vocabulary.lastReviewed=''}
+ else {vocabulary.reviewDate=addDays(today(),status==='Mastered'?30:vocabulary.reviewCount?3:1);vocabulary.lastReviewed=vocabulary.lastReviewed||today()}
+ save();render();
+}
+function startLearningNewWord(){
+ const word=state.vocabulary.find(v=>v.status==='New'&&(filterLang==='all'||v.languageId===filterLang));
+ if(!word){showToast('Không có từ New để bắt đầu');return}
+ word.status='Learning';word.reviewDate=addDays(today(),1);word.lastReviewed=today();word.reviewCount=0;save();openReview(word.id);
+}
+function reviewAllWords(){
+ startReviewSession();
+}
+async function saveSettings(){
+ const dailyMinutes=Math.max(10,Math.min(600,+$('#pMinutes').value||60)),streakMinimum=Math.max(1,Math.min(600,+$('#streakMinimum').value||15)),studyDays=[...document.querySelectorAll('[data-study-day]:checked')].map(input=>input.dataset.studyDay);
+ if(!studyDays.length)return alert('Select at least one study day.');
+ const reminderTimes=$('#reminderTimes').value.split(',').map(value=>value.trim()).filter(value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value));
+ if(!reminderTimes.length)return alert('Enter at least one valid reminder time (HH:MM).');
+ state.profile={...state.profile,dailyMinutes,streakMinimum,studyDays,autoReschedule:$('#autoReschedule').checked,dailyNewWords:Math.max(0,Math.min(100,+$('#dailyNewWords').value||10)),reviewGoal:Math.max(1,Math.min(500,+$('#reviewGoal').value||20)),reminderTimes,notifications:$('#reviewNotifications').checked};
+ if(state.profile.notifications&&'Notification' in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted')state.profile.notifications=false}
+ state.goals={...state.goals,weeklyMinutes:Math.max(10,+$('#gWeekMinutes').value||300),weeklyVocabulary:Math.max(1,+$('#gWeekWords').value||25)};
+ document.querySelectorAll('[data-lang]').forEach(input=>{const language=state.languages.find(l=>l.id===input.dataset.lang);if(!language)return;const value=input.type==='number'?Math.max(1,+input.value||1):input.value.trim();language[input.dataset.key]=value});
+ document.querySelectorAll('[data-lang-active]').forEach(input=>{const language=state.languages.find(l=>l.id===input.dataset.langActive);if(language)language.active=input.checked});
+ state.weeklyTasks.forEach(task=>regenerateWeeklyTask(task,task.distribution||{}));
+ ensurePlan();save();render();showToast('Đã lưu thay đổi');
+}
+function showToast(message){document.body.insertAdjacentHTML('beforeend',`<div class="toast" role="status">${esc(message)}</div>`);setTimeout(()=>document.querySelector('.toast')?.remove(),2400)}
+function notifyReviewReminder(){
+ const due=dueVocabulary().length;if(!due||!state.profile.notifications||!('Notification' in window)||Notification.permission!=='granted')return;
+ const now=new Date(),time=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,key=`${today()}-${time}`;
+ if(!state.profile.reminderTimes.includes(time)||state.profile.lastReminderKey===key)return;
+ state.profile.lastReminderKey=key;save();
+ new Notification('Language Journey review reminder',{body:`${due} vocabulary word${due===1?'':'s'} are ready to review.`,tag:'language-review'});
+}
+async function testReviewNotification(){
+ if(!('Notification' in window)){alert('Browser notifications are not supported.');return}
+ let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();
+ if(permission!=='granted'){alert('Notification permission was not granted.');return}
+ new Notification('Language Journey',{body:'Vocabulary reminders are working.',tag:'language-review-test'});showToast('Test notification sent');
+}
+function downloadReviewCalendar(){
+ const now=new Date(),stamp=`${now.getUTCFullYear()}${String(now.getUTCMonth()+1).padStart(2,'0')}${String(now.getUTCDate()).padStart(2,'0')}T${String(now.getUTCHours()).padStart(2,'0')}${String(now.getUTCMinutes()).padStart(2,'0')}${String(now.getUTCSeconds()).padStart(2,'0')}Z`;
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Language Journey//Vocabulary Review//EN'];
+ (state.profile.reminderTimes||['08:00','20:00']).forEach((time,index)=>{const [hour,minute]=time.split(':');lines.push('BEGIN:VEVENT',`UID:language-review-${index}-${stamp}`,`DTSTAMP:${stamp}`,`DTSTART:${today().replaceAll('-','')}T${hour}${minute}00`,`RRULE:FREQ=DAILY`,`SUMMARY:Language Journey - Vocabulary Review`,`DESCRIPTION:Review your due vocabulary words.`,`BEGIN:VALARM`,`TRIGGER:-PT0M`,`ACTION:DISPLAY`,`DESCRIPTION:Vocabulary review reminder`,`END:VALARM`,`END:VEVENT`)});
+ lines.push('END:VCALENDAR');
+ download(new Blob([lines.join('\r\n')],{type:'text/calendar'}),'language-review-reminders.ics');showToast('Calendar reminders downloaded');
+}
+function removeItem(kind,id){if(!confirm('Xóa mục này?'))return;state[kind]=state[kind].filter(x=>x.id!==id);save();render()}
+function exportCsv(){const h=['Date','Language','Word / Phrase','Topic','Meaning EN','Meaning VN','Pronunciation','Type','Families','Collocations','Example','Source','Status','Review Date'],rows=state.vocabulary.map(v=>[v.date,v.languageId,v.term,v.topic,v.meaningEn,v.meaningVi,v.pronunciation,v.type,v.wordFamilies,v.collocations,v.example,v.source,v.status,v.reviewDate]);download(new Blob(['\ufeff'+[h,...rows].map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\r\n')],{type:'text/csv'}),`vocabulary-${today()}.csv`)}
+function exportData(){state.profile.lastBackup=new Date().toISOString();save();download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),`language-journey-${today()}.json`);showToast('Đã tạo bản sao lưu')}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
+let pendingImport=null;
+function importData(file){const r=new FileReader;r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.languages)||!Array.isArray(d.vocabulary)||!Array.isArray(d.learningEntries))throw Error();pendingImport=d;const duplicates=['languages','vocabulary','learningEntries'].reduce((sum,key)=>sum+d[key].filter(x=>state[key].some(y=>y.id===x.id)).length,0);openModal('Kiểm tra dữ liệu nhập',`<div class="notice">${d.languages.length} ngôn ngữ · ${d.vocabulary.length} từ · ${d.learningEntries.length} buổi học.<br>${duplicates} bản ghi trùng ID sẽ được giữ nguyên nếu chọn Hợp nhất.</div><div class="field"><label>Phương thức nhập</label><select id="importMode">${option(['merge','replace'],'merge')}</select></div><div class="muted">Hợp nhất an toàn; Thay thế xóa dữ liệu hiện tại sau khi bạn xác nhận.</div>`,applyImport)}catch{alert('Tệp dữ liệu không hợp lệ.')}};r.readAsText(file)}
+function applyImport(){if(!pendingImport)return;const mode=$('#importMode').value;if(mode==='replace'&&!confirm('Thay thế toàn bộ dữ liệu hiện tại?'))return;const incoming=pendingImport;incoming.weeklyTasks=incoming.weeklyTasks||[];(incoming.monthlyTasks||[]).forEach(task=>{if(incoming.weeklyTasks.some(x=>x.id===task.id))return;const start=task.startDate||today(),weekStart=dateKey(startOfWeek(new Date(`${start}T12:00:00`)));incoming.weeklyTasks.push({id:task.id,title:task.title||task.name||'Learning task',languageId:task.languageId||'all',category:task.category||'Vocabulary',description:task.description||'',targetQuantity:Number(task.target||1),priority:task.priority||'Medium',weekStart,weekEnd:addDays(weekStart,6),estimatedMinutes:Number(task.estimatedMinutes||30),status:task.status||'Pending',migratedFromMonthly:true,migratedCompleted:task.status==='Completed'?Number(task.target||1):Number(task.completed||0),migratedTarget:Number(task.target||1)})});delete incoming.monthlyTasks;if(mode==='replace'){state={...structuredClone(empty),...incoming,profile:{...empty.profile,...incoming.profile},preferences:{...empty.preferences,...incoming.preferences},goals:{...empty.goals,...incoming.goals}}}else{for(const key of ['languages','vocabulary','learningEntries','reviews','plans','todos','weeklyTasks','dailyTasks']){const existing=new Map(state[key].map(x=>[x.id,x]));incoming[key]?.forEach(x=>{if(!existing.has(x.id))state[key].push(x)})}state.profile={...state.profile,...incoming.profile};state.preferences={...state.preferences,...incoming.preferences};state.goals={...state.goals,...incoming.goals}}state.weeklyTasks.forEach(task=>{if(!state.dailyTasks.some(x=>x.weeklyTaskId===task.id))regenerateWeeklyTask(task,task.distribution||{});applyMigratedWeeklyProgress(task)});state.todos.forEach(todo=>{if(!state.dailyTasks.some(task=>task.sourceTodoId===todo.id))state.dailyTasks.push({id:uid(),sourceTodoId:todo.id,title:todo.title,languageId:todo.language,category:'Todo',scheduledDate:todo.date||today(),estimatedMinutes:15,targetQuantity:1,completedQuantity:todo.completed?1:0,status:todo.completed?'Completed':'Pending',unit:'task'})});pendingImport=null;save();closeModal();render();showToast('Đã nhập dữ liệu')}
+function bindFilters(){const map=[['vLang','filterLang'],['hubLang','filterLang'],['vStatus','filterStatus'],['hubType','filterType']];map.forEach(([id,key])=>{$('#'+id)?.addEventListener('change',e=>{if(key==='filterLang')filterLang=e.target.value;if(key==='filterStatus')filterStatus=e.target.value;if(key==='filterType')filterType=e.target.value;render()})});$('#monthlyReportMonth')?.addEventListener('change',e=>{monthView=e.target.value;render()});$('#vSearch')?.addEventListener('input',e=>{search=e.target.value;render()})}
+document.addEventListener('change',e=>{if(e.target.id==='hideVocabularyMeaning'){state.profile.hideVocabularyMeaning=e.target.checked;save();render()}});
+function bindReviewFilter(){const el=$('#reviewFilter');el?.addEventListener('change',e=>{reviewFilter=e.target.value;render()})}
+function bindReviewFilters(){const filters=[['reviewFilter','reviewFilter'],['reviewTopic','reviewTopic'],['reviewDifficulty','reviewDifficulty']];filters.forEach(([id,key])=>{$('#'+id)?.addEventListener('change',e=>{if(key==='reviewFilter')reviewFilter=e.target.value;if(key==='reviewTopic')reviewTopic=e.target.value;if(key==='reviewDifficulty')reviewDifficulty=e.target.value;render()})})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}});
+document.addEventListener('keydown',e=>{
+ if(!reviewSession||e.target.matches('input,textarea,select'))return;
+ if(e.code==='Space'){e.preventDefault();if(!reviewSession.revealed)revealReviewAnswer()}
+ if(reviewSession.revealed&&['1','2','3','4'].includes(e.key))answerReviewSession(['Again','Hard','Good','Easy'][Number(e.key)-1]);
+ if(e.key==='Escape')closeReviewSession();
+});
+$('#theme').onclick=()=>{const modes=['light','dark','system'],index=modes.indexOf(state.profile.theme||'system');state.profile.theme=modes[(index+1)%modes.length];save();render()};
+$('#quick').onclick=()=>openHub();
+$('#export').onclick=exportData;
+document.addEventListener('change',e=>{if(e.target.id==='importFile'&&e.target.files[0])importData(e.target.files[0])});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(error=>console.error('Service worker registration failed:',error)));
+setInterval(notifyReviewReminder,30000);
+render();
+</script>
+</body>
+</html>
