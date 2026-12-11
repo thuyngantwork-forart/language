@@ -19,7 +19,9 @@ Mở `http://localhost:4173`.
 
 ## Đồng bộ dữ liệu giữa nhiều thiết bị
 
-Ứng dụng dùng Supabase để lưu dữ liệu theo tài khoản. Tạo một Supabase project, sau đó chạy đoạn SQL dưới đây trong **SQL Editor**:
+Ứng dụng dùng Supabase để lưu dữ liệu theo tài khoản. Project URL và publishable key được cấu hình sẵn trong frontend, vì vậy người dùng chỉ cần đăng nhập trên mỗi thiết bị. Publishable key được thiết kế để dùng công khai trong trình duyệt; RLS policies bên dưới bảo vệ dữ liệu từng tài khoản. Không bao giờ đưa `service_role` hoặc secret key vào frontend.
+
+Tạo một Supabase project, sau đó chạy đoạn SQL dưới đây trong **SQL Editor**:
 
 ```sql
 create table public.language_journey_data (
@@ -49,9 +51,8 @@ create policy "Users can update their own language journey"
 Sau đó:
 
 1. Trong Supabase, bật **Realtime** cho bảng `language_journey_data`.
-2. Trong **Settings → API** của Supabase, lấy **Project URL** và **anon/public key**. Không dùng `service_role` key.
-3. Trong **Authentication → URL Configuration**, đặt Site URL là URL triển khai và thêm URL đó vào danh sách Redirect URLs.
-4. Mở ứng dụng, vào **Settings → Đồng bộ đa thiết bị**, nhập URL/key và lưu cấu hình.
-5. Chọn **Tạo tài khoản** một lần, xác nhận email nếu được yêu cầu, rồi đăng nhập cùng tài khoản ở các thiết bị khác. Cấu hình URL/key cần được nhập một lần trên mỗi trình duyệt.
+2. Trong **Authentication → URL Configuration**, đặt Site URL là URL triển khai và thêm URL đó vào danh sách Redirect URLs.
+3. Mở ứng dụng, vào **Settings → Đồng bộ đa thiết bị**, tạo tài khoản hoặc đăng nhập. Nếu bật xác nhận email, hãy xác nhận trước khi đăng nhập.
+4. Trên thiết bị khác, chỉ cần mở ứng dụng và đăng nhập cùng tài khoản.
 
 Khi kết nối tài khoản lần đầu, nếu thiết bị đã có dữ liệu trên cloud thì dữ liệu cloud được tải xuống; dữ liệu cũ trên thiết bị được giữ làm bản sao lưu cục bộ. Nếu hai thiết bị sửa dữ liệu đồng thời, ứng dụng sẽ yêu cầu chọn phiên bản cần giữ để tránh ghi đè âm thầm. Vẫn nên xuất JSON định kỳ để có bản sao lưu độc lập.
