@@ -17,9 +17,9 @@ Mở `http://localhost:4173`.
 3. Giữ **Framework Preset** ở `Other` và **Root Directory** là thư mục gốc.
 4. Deploy.
 
-## Tập dịch văn bản Anh → Việt
+## Tập dịch văn bản Anh ↔ Việt
 
-Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` hoặc dán nguyên bản tiếng Anh dài, mở rộng ô nhập và tách theo đoạn/câu. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ. Màn dịch chỉ hiện một đoạn tại một thời điểm, nguyên bản và ô dịch đặt song song; sau khi chấm, xem bản chỉnh sửa rồi bấm sang đoạn tiếp theo. Kết quả cuối có thể sao chép/tải `.txt`. Từ vựng Gemini gợi ý có nút thêm trực tiếp vào **Vocabulary**. Điểm số là phản hồi tham khảo.
+Tab **Tập dịch văn bản** cho phép chọn chiều Anh → Việt hoặc Việt → Anh, tải lên `.txt`, `.md`, `.docx` hoặc dán văn bản dài, nhập tiêu đề và **SOURCE** (tên bài báo/nguồn để lưu), rồi tách theo đoạn/câu. Không cần chọn thể loại; AI tự đánh giá sắc thái dựa trên nội dung. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ. Màn dịch chỉ hiện một đoạn tại một thời điểm, nguyên bản và ô dịch đặt song song; sau khi chấm, xem bản chỉnh sửa rồi bấm sang đoạn tiếp theo. Có thể xuất toàn bài thành HTML hai cột với bản dịch của người học hoặc bản AI gợi ý. Bài đã lưu xuất hiện trong kho bài dịch, được lưu trong dữ liệu ứng dụng và đồng bộ qua Supabase khi đăng nhập; có thể mở lại hoặc xóa. Kết quả và điểm số AI chỉ mang tính tham khảo.
 
 ### Cấu hình Gemini trên Vercel
 
@@ -31,7 +31,7 @@ Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` ho�
    - `GEMINI_MODEL` (không bắt buộc): mặc định `gemini-3.8-flash`.
 3. Chọn môi trường cần dùng (Production, Preview hoặc Development) và lưu.
 4. Vào **Deployments**, redeploy ứng dụng để nạp các biến mới.
-5. Đăng nhập website, mở tab **Tập dịch văn bản**, tải/dán văn bản, bấm **Tách đoạn và bắt đầu dịch**.
+5. Đăng nhập website, mở tab **Tập dịch văn bản**, chọn chiều dịch, tải/dán văn bản, bấm **Tách đoạn và bắt đầu dịch**.
 6. Dịch đoạn đang hiển thị, bấm **Chấm đoạn này**, xem góp ý/bản chỉnh sửa, rồi bấm **Đoạn tiếp theo**. Từ mới gợi ý có thể thêm vào Vocabulary; sau đoạn cuối, mở tổng kết để sao chép hoặc tải bản gợi ý `.txt`.
 
 Tính khả dụng, quota và chi phí của Gemini phụ thuộc model và tài khoản Google AI Studio; xem [giá Gemini API](https://ai.google.dev/gemini-api/docs/pricing). API chấm bài yêu cầu đăng nhập bằng tài khoản trong **Settings → Đồng bộ đa thiết bị**. Endpoint kiểm tra phiên Supabase trước khi gọi Gemini; API key Gemini chỉ được đọc ở server.
@@ -52,7 +52,7 @@ Tab trên website này đã được tích hợp sẵn. Để thêm component v�
 <translation-checker></translation-checker>
 ```
 
-Trang đó cần được phục vụ cùng origin với `/api/grade-translation` và cung cấp callback `window.getTranslationAccessToken` để trả về access token của phiên Supabase hiện tại, cùng callback `window.addTranslationVocabularyWord` nếu muốn lưu từ mới vào Vocabulary. Website này đã cấu hình cả hai callback. Nút **Về trang 1** quay lại bước nhập/tải bài; có thể bấm **Quay lại bản dịch đang làm** để tiếp tục. Với ứng dụng khác, ví dụ:
+Trang đó cần được phục vụ cùng origin với `/api/grade-translation` và cung cấp callback `window.getTranslationAccessToken` để trả về access token của phiên Supabase hiện tại. Các callback `window.addTranslationVocabularyWord`, `window.getTranslationArticles`, `window.saveTranslationArticle` và `window.deleteTranslationArticle` lần lượt kết nối Vocabulary và kho bài; website này đã cấu hình sẵn, kho bài được lưu trong state/localStorage và đồng bộ Supabase. Nếu nhúng component ở nơi khác mà không cấu hình callback kho bài, tính năng lưu trữ sẽ không khả dụng. Nút **Về trang 1** quay lại bước nhập/tải bài; có thể bấm **Quay lại bản dịch đang làm** để tiếp tục. Với ứng dụng khác, ví dụ:
 
 ```js
 window.getTranslationAccessToken = async () => {

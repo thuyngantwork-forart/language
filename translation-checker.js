@@ -9,8 +9,7 @@
     fluency: ['Ngữ pháp và độ tự nhiên', 25],
     completeness: ['Đầy đủ', 10],
   };
-  const GENRES = ['Báo chí', 'Học thuật / kỹ thuật', 'Kinh doanh', 'Văn chương', 'Đời thường'];
-  const draft = { source: '', sourceExpanded: false, mode: 'p', genre: 'Đời thường', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
+  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -75,12 +74,15 @@
 
     handleInput(event) {
       if (event.target.id === 'source') draft.source = event.target.value;
+      if (event.target.id === 'articleTitle') draft.title = event.target.value;
+      if (event.target.id === 'sourceReference') draft.sourceReference = event.target.value;
       if (event.target.matches('[data-translation]')) {
         const index = Number(event.target.dataset.translation);
         const segment = draft.segments[index];
-        if (segment && segment.vi !== event.target.value) {
-          segment.vi = event.target.value;
+        if (segment && segment.translation !== event.target.value) {
+          segment.translation = event.target.value;
           draft.segmentResults[index] = null;
+          draft.result = null;
         }
       }
     }
@@ -104,7 +106,7 @@
         this.render();
       }
       if (event.target.id === 'splitMode') draft.mode = event.target.value;
-      if (event.target.id === 'genre') draft.genre = event.target.value;
+      if (event.target.id === 'direction') draft.direction = event.target.value;
     }
 
     async handleClick(event) {
@@ -141,7 +143,7 @@
         this.render();
       }
       if (action === 'reset') {
-        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', genre: 'Đời thường', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
+        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
         this.render();
       }
       if (action === 'toggle-source-size') {
@@ -150,12 +152,20 @@
       }
       if (action === 'copy-revision') await this.copyRevision();
       if (action === 'download-revision') this.downloadRevision();
+      if (action === 'save-article') this.saveArticle();
+      if (action === 'open-article') this.openArticle(button.dataset.articleId);
+      if (action === 'delete-article') this.deleteArticle(button.dataset.articleId);
+      if (action === 'export-html') this.exportHtml(button.dataset.exportMode);
+      if (action === 'new-article') {
+        Object.assign(draft, { source: '', title: '', sourceReference: '', articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
+        this.render();
+      }
     }
 
     splitSource() {
       draft.error = '';
       const source = draft.source.replace(/\r/g, '').trim();
-      if (!source) draft.error = 'Hãy tải lên hoặc dán văn bản tiếng Anh.';
+      if (!source) draft.error = 'Hãy tải lên hoặc dán văn bản nguồn.';
       else if (source.length > MAX_CHARS) draft.error = `Văn bản quá dài (${source.length}/${MAX_CHARS} ký tự).`;
       else {
         let parts = draft.mode === 'p'
@@ -165,7 +175,7 @@
             .flatMap(part => splitByLength(part, MAX_SEGMENT_CHARS));
         if (parts.length > MAX_SEGMENTS) draft.error = `Quá ${MAX_SEGMENTS} đoạn, hãy rút gọn văn bản.`;
         else {
-          draft.segments = parts.map(en => ({ en, vi: '' }));
+          draft.segments = parts.map(text => ({ source: text, translation: '' }));
           draft.stage = 'translate';
           draft.currentIndex = 0;
           draft.segmentResults = Array(parts.length).fill(null);
@@ -180,13 +190,13 @@
     async grade() {
       draft.error = '';
       const segment = draft.segments[draft.currentIndex];
-      const translation = segment?.vi.trim();
+      const translation = segment?.translation.trim();
       if (!segment || !translation) {
         draft.error = 'Hãy dịch đoạn đang hiển thị trước khi chấm.';
         this.render();
         return;
       }
-      if (segment.en.length > MAX_CHARS || translation.length > MAX_CHARS) {
+      if (segment.source.length > MAX_CHARS || translation.length > MAX_CHARS) {
         draft.error = `Đoạn đang dịch vượt quá ${MAX_CHARS.toLocaleString('vi-VN')} ký tự.`;
         this.render();
         return;
@@ -206,8 +216,8 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
           body: JSON.stringify({
-            genre: draft.genre,
-            segments: [{ i: draft.currentIndex, en: segment.en, vi: translation }],
+            direction: draft.direction,
+            segments: [{ i: draft.currentIndex, source: segment.source, translation }],
           }),
         });
         const result = await response.json();
@@ -306,13 +316,119 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    saveArticle() {
+      if (!draft.source.trim()) {
+        draft.error = 'Hãy nhập hoặc tải văn bản nguồn trước khi lưu.';
+        this.render();
+        return;
+      }
+      if (typeof window.saveTranslationArticle !== 'function') {
+        draft.error = 'Trang web chưa kết nối kho bài dịch.';
+        this.render();
+        return;
+      }
+      const article = {
+        id: draft.articleId || (crypto.randomUUID?.() || `translation-${Date.now()}-${Math.random().toString(36).slice(2)}`),
+        title: draft.title.trim() || 'Bài dịch chưa đặt tên',
+        sourceReference: draft.sourceReference.trim(),
+        direction: draft.direction,
+        source: draft.source,
+        segments: draft.segments,
+        segmentResults: draft.segmentResults,
+        result: draft.result,
+        createdAt: draft.articleId
+          ? window.getTranslationArticles?.().find(item => item.id === draft.articleId)?.createdAt || new Date().toISOString()
+          : new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      try {
+        window.saveTranslationArticle(article);
+        draft.articleId = article.id;
+        draft.notice = 'Đã lưu bài vào kho bài dịch.';
+        draft.error = '';
+      } catch (error) {
+        draft.error = error.message || 'Không lưu được bài dịch.';
+      }
+      this.render();
+    }
+
+    openArticle(id) {
+      const article = window.getTranslationArticles?.().find(item => item.id === id);
+      if (!article) {
+        draft.error = 'Không tìm thấy bài dịch đã lưu.';
+        this.render();
+        return;
+      }
+      Object.assign(draft, {
+        source: article.source || '',
+        title: article.title || '',
+        sourceReference: article.sourceReference || '',
+        articleId: article.id,
+        direction: article.direction === 'vi-en' ? 'vi-en' : 'en-vi',
+        segments: Array.isArray(article.segments) ? article.segments : [],
+        segmentResults: Array.isArray(article.segmentResults) ? article.segmentResults : [],
+        currentIndex: 0,
+        result: article.result || null,
+        stage: article.result ? 'results' : article.segments?.length ? 'translate' : 'source',
+        error: '',
+        notice: '',
+      });
+      this.render();
+    }
+
+    deleteArticle(id) {
+      if (typeof window.deleteTranslationArticle !== 'function') {
+        draft.error = 'Trang web chưa kết nối kho bài dịch.';
+        this.render();
+        return;
+      }
+      if (!confirm('Xóa bài dịch đã lưu này?')) return;
+      window.deleteTranslationArticle(id);
+      if (draft.articleId === id) draft.articleId = '';
+      draft.notice = 'Đã xóa bài dịch.';
+      this.render();
+    }
+
+    savedArticlesMarkup() {
+      if (typeof window.getTranslationArticles !== 'function') return '';
+      const articles = window.getTranslationArticles();
+      const rows = articles.map(article => `<div class="item"><strong>${escapeHtml(article.title || 'Bài dịch chưa đặt tên')}</strong>
+        <div class="muted">${escapeHtml(article.sourceReference || 'Không có nguồn')} · ${article.direction === 'vi-en' ? 'Việt → Anh' : 'Anh → Việt'} · ${escapeHtml(article.updatedAt ? new Date(article.updatedAt).toLocaleDateString('vi-VN') : '')}</div>
+        <div class="row"><button class="secondary" data-action="open-article" data-article-id="${escapeHtml(article.id)}">Mở bài</button><button class="secondary" data-action="delete-article" data-article-id="${escapeHtml(article.id)}">Xóa</button></div></div>`).join('');
+      return `<section class="card"><h2>Kho bài dịch</h2>${rows || '<p class="muted">Chưa lưu bài dịch nào.</p>'}</section>`;
+    }
+
+    exportHtml(mode) {
+      const sourceLabel = draft.direction === 'en-vi' ? 'English' : 'Tiếng Việt';
+      const targetLabel = draft.direction === 'en-vi' ? 'Tiếng Việt' : 'English';
+      const reviewed = new Map((draft.result?.segments || []).map(segment => [segment.i, segment.revised]));
+      const rows = draft.segments.map((segment, index) => {
+        const translation = mode === 'revised' && reviewed.has(index) ? reviewed.get(index) : segment.translation;
+        return `<tr><td>${escapeHtml(segment.source)}</td><td>${escapeHtml(translation)}</td></tr>`;
+      }).join('');
+      const title = escapeHtml(draft.title.trim() || 'Bản dịch');
+      const reference = draft.sourceReference.trim()
+        ? `<p class="source">Nguồn: ${escapeHtml(draft.sourceReference)}</p>`
+        : '';
+      const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>
+        body{font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:1200px;margin:32px auto;padding:0 18px;color:#20242a}h1{font-size:1.6rem}.source{color:#606773}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{width:50%;border:1px solid #d6dbe2;padding:12px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#f1edff;text-align:left}tr:nth-child(even){background:#fafafa}@media(max-width:650px){body{margin:16px auto;padding:0 10px}th,td{padding:8px;font-size:.9rem}}
+        </style></head><body><h1>${title}</h1>${reference}<table><thead><tr><th>${sourceLabel}</th><th>${targetLabel}${mode === 'revised' ? ' · Bản AI gợi ý' : ''}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${(draft.title.trim() || 'ban-dich').replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '') || 'ban-dich'}.html`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     render() {
       const styles = `
         :host{--tx:#1f2328;--mu:#6b7280;--bg:#fff;--soft:#faf8f4;--bd:#e5e0d6;--ac:#7c5cff;--acbg:#f1edff;--ok:#15803d;--bad:#b91c1c;--wa:#a16207;display:block;color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
         :host-context([data-theme="dark"]){--tx:#e8e6e1;--mu:#9aa0a8;--bg:#20242a;--soft:#16181c;--bd:#33383f;--ac:#a891ff;--acbg:#302753;--ok:#4ade80;--bad:#f87171;--wa:#facc15}
         *{box-sizing:border-box}.card{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
         h2{font-size:1.2rem;margin:0 0 4px}h3{font-size:1rem;margin:16px 0 8px}.muted{color:var(--mu);font-size:.88rem}
-        textarea,select,input[type=file]{width:100%;font:inherit;color:var(--tx);background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:9px}
+        textarea,select,input[type=file],input[type=text]{width:100%;font:inherit;color:var(--tx);background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:9px}
         textarea{min-height:110px;resize:vertical}.source-input{min-height:300px}.source-input.expanded{min-height:65vh}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
         button{font:inherit;font-weight:650;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:var(--ac);color:#fff}
         button.secondary{background:transparent;color:var(--ac);border:1px solid var(--ac)}button:disabled{opacity:.55;cursor:wait}
@@ -337,23 +453,28 @@
         const segment = draft.segments[index];
         const feedback = draft.segmentResults[index];
         const gradedCount = draft.segmentResults.filter(Boolean).length;
+        const sourceLanguage = draft.direction === 'en-vi' ? 'English' : 'Tiếng Việt';
+        const targetLanguage = draft.direction === 'en-vi' ? 'Tiếng Việt' : 'English';
         return `<section class="card"><h2>2. Dịch từng đoạn</h2><p class="muted">${index + 1}/${draft.segments.length} · Đã chấm ${gradedCount}/${draft.segments.length} đoạn</p>
-          <div class="grid"><div class="source"><strong>Nguyên bản · Đoạn ${index + 1}</strong><div>${escapeHtml(segment.en)}</div></div>
-          <textarea data-translation="${index}" aria-label="Bản dịch đoạn ${index + 1}" placeholder="Bản dịch tiếng Việt" ${draft.busy ? 'disabled' : ''}>${escapeHtml(segment.vi)}</textarea></div>
+          <div class="grid"><div class="source"><strong>${sourceLanguage} · Đoạn ${index + 1}</strong><div>${escapeHtml(segment.source)}</div></div>
+          <textarea data-translation="${index}" aria-label="Bản dịch đoạn ${index + 1}" placeholder="Bản dịch ${targetLanguage}" ${draft.busy ? 'disabled' : ''}>${escapeHtml(segment.translation)}</textarea></div>
           <div class="row"><button class="secondary" data-action="previous" ${index === 0 || draft.busy ? 'disabled' : ''}>← Đoạn trước</button>
           <button data-action="grade" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'Đang chấm...' : feedback ? 'Chấm lại đoạn này' : 'Chấm đoạn này'}</button>
           ${index < draft.segments.length - 1 ? `<button class="secondary" data-action="next" ${draft.busy ? 'disabled' : ''}>Đoạn tiếp theo →</button>` : `<button class="secondary" data-action="finish" ${draft.busy ? 'disabled' : ''}>Xem tổng kết</button>`}
-          <button class="secondary" data-action="back" ${draft.busy ? 'disabled' : ''}>Về trang 1</button></div>
+          <button class="secondary" data-action="save-article" ${draft.busy ? 'disabled' : ''}>Lưu bài</button><button class="secondary" data-action="back" ${draft.busy ? 'disabled' : ''}>Về trang 1</button></div>
           ${draft.progress ? `<p class="muted">${escapeHtml(draft.progress)}</p>` : ''}
           ${feedback ? this.currentFeedbackMarkup(feedback) : ''}</section>`;
       }
-      return `<section class="card"><h2>1. Tải lên hoặc dán bài tiếng Anh</h2><p class="muted">Hỗ trợ .txt, .md, .docx hoặc dán trực tiếp. Tối đa ${MAX_CHARS.toLocaleString('vi-VN')} ký tự và ${MAX_SEGMENTS} đoạn sau khi tự tách.</p>
+      return `<section class="card"><h2>1. Tạo bài tập dịch</h2><p class="muted">Hỗ trợ .txt, .md, .docx hoặc dán trực tiếp. Tối đa ${MAX_CHARS.toLocaleString('vi-VN')} ký tự và ${MAX_SEGMENTS} đoạn sau khi tự tách.</p>
+        <div class="grid"><select id="direction" aria-label="Chiều dịch"><option value="en-vi" ${draft.direction === 'en-vi' ? 'selected' : ''}>Anh → Việt</option><option value="vi-en" ${draft.direction === 'vi-en' ? 'selected' : ''}>Việt → Anh</option></select></div>
+        <div class="grid"><input id="articleTitle" type="text" maxlength="160" placeholder="Tên bài / tiêu đề" value="${escapeHtml(draft.title)}">
+        <input id="sourceReference" type="text" maxlength="500" aria-label="SOURCE" placeholder="SOURCE - tên bài báo / nguồn để lưu sau này" value="${escapeHtml(draft.sourceReference)}"></div>
         <input id="sourceFile" type="file" accept=".txt,.md,.docx">
-        <textarea id="source" class="source-input ${draft.sourceExpanded ? 'expanded' : ''}" placeholder="...hoặc dán bài báo / văn bản tiếng Anh dài vào đây">${escapeHtml(draft.source)}</textarea>
+        <textarea id="source" class="source-input ${draft.sourceExpanded ? 'expanded' : ''}" placeholder="...hoặc dán văn bản nguồn vào đây">${escapeHtml(draft.source)}</textarea>
         <div class="row"><select id="splitMode" aria-label="Cách tách văn bản"><option value="p" ${draft.mode === 'p' ? 'selected' : ''}>Tách theo đoạn</option><option value="s" ${draft.mode === 's' ? 'selected' : ''}>Tách theo câu</option></select>
-        <select id="genre" aria-label="Thể loại văn bản">${GENRES.map(genre => `<option ${draft.genre === genre ? 'selected' : ''}>${escapeHtml(genre)}</option>`).join('')}</select>
         <button class="secondary" data-action="toggle-source-size">${draft.sourceExpanded ? 'Thu gọn ô nhập' : 'Mở rộng ô nhập'}</button><button data-action="split">Tách đoạn và bắt đầu dịch</button>
-        ${draft.segments.length ? '<button class="secondary" data-action="resume">Quay lại bản dịch đang làm</button>' : ''}</div></section>`;
+        <button class="secondary" data-action="save-article">Lưu nguồn vào kho</button>
+        ${draft.segments.length ? '<button class="secondary" data-action="resume">Quay lại bản dịch đang làm</button>' : ''}</div></section>${this.savedArticlesMarkup()}`;
     }
 
     currentFeedbackMarkup(result) {
@@ -378,8 +499,8 @@
             ${issue.quote ? `<div><span class="${severity === 'ok' ? 'fix' : 'quote'}">${escapeHtml(issue.quote)}</span>${issue.fix && severity !== 'ok' ? ` → <span class="fix">${escapeHtml(issue.fix)}</span>` : ''}</div>` : ''}
             ${issue.why ? `<div>${escapeHtml(issue.why)}</div>` : ''}</div>`;
         }).join('');
-        return `<div class="item"><div class="muted">Đoạn ${index + 1}: ${escapeHtml(source.en.slice(0, 240))}${source.en.length > 240 ? '…' : ''}</div>
-          <div class="muted">Bản dịch của bạn: ${escapeHtml(source.vi)}</div>${issues}${item.better ? `<p style="margin:8px 0 0"><strong>Gợi ý:</strong> ${escapeHtml(item.better)}</p>` : ''}
+        return `<div class="item"><div class="muted">Đoạn ${index + 1}: ${escapeHtml(source.source.slice(0, 240))}${source.source.length > 240 ? '…' : ''}</div>
+          <div class="muted">Bản dịch của bạn: ${escapeHtml(source.translation)}</div>${issues}${item.better ? `<p style="margin:8px 0 0"><strong>Gợi ý:</strong> ${escapeHtml(item.better)}</p>` : ''}
           ${item.revised ? `<div class="revision"><strong>Bản chỉnh sửa gợi ý:</strong><div>${escapeHtml(item.revised)}</div></div>` : ''}</div>`;
       }).join('');
     }
@@ -413,11 +534,12 @@
       const segmentMarkup = this.segmentMarkup(result.segments || []);
       const vocab = result.vocab?.length ? this.vocabMarkup(result.vocab, 'summary') : '';
       return `<section class="card"><h2>3. Kết quả</h2><div class="result-head"><div><div class="big">${total}</div><div class="muted">/ 100</div></div><p>${escapeHtml(result.summary)}</p></div>
-        <div class="row"><button data-action="copy-revision">Sao chép toàn bộ bản gợi ý</button><button class="secondary" data-action="download-revision">Tải bản gợi ý .txt</button></div>
+        <div class="row"><button data-action="copy-revision">Sao chép toàn bộ bản gợi ý</button><button class="secondary" data-action="download-revision">Tải bản gợi ý .txt</button>
+        <button class="secondary" data-action="export-html" data-export-mode="translation">Tải HTML · bản dịch của bạn</button><button class="secondary" data-action="export-html" data-export-mode="revised">Tải HTML · bản AI gợi ý</button><button class="secondary" data-action="save-article">Lưu bài</button></div>
         <div class="score">${scoreMarkup}</div><h3>Nhận xét từng đoạn</h3>${segmentMarkup || '<p class="muted">Không có nhận xét theo đoạn.</p>'}
         ${vocab ? `<h3>Từ vựng đối chiếu</h3><p class="muted">AI nhận xét theo cách dùng, không tra trực tiếp từ điển. Hãy kiểm chứng qua liên kết.</p>${vocab}` : ''}
         ${result.tip ? `<p><strong>Gợi ý luyện tập:</strong> ${escapeHtml(result.tip)}</p>` : ''}
-        <div class="row"><button class="secondary" data-action="edit">Sửa và chấm lại</button><button class="secondary" data-action="reset">Bắt đầu văn bản mới</button></div>
+        <div class="row"><button class="secondary" data-action="edit">Sửa và chấm lại</button><button class="secondary" data-action="save-article">Lưu bài</button><button class="secondary" data-action="new-article">Bài dịch mới</button></div>
         <p class="muted">Điểm số là phản hồi tham khảo do AI tạo, không thay thế đánh giá của giáo viên.</p></section>`;
     }
   }
