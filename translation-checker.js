@@ -1,0 +1,224 @@
+(() => {
+  const MAX_CHARS = 4000;
+  const MAX_SEGMENTS = 40;
+  const CRITERIA = {
+    accuracy: ['Chính xác nghĩa', 30],
+    lexis: ['Từ vựng theo nghĩa', 20],
+    collocation: ['Kết hợp từ và văn phong', 15],
+    fluency: ['Ngữ pháp và độ tự nhiên', 25],
+    completeness: ['Đầy đủ', 10],
+  };
+  const GENRES = ['Báo chí', 'Học thuật / kỹ thuật', 'Kinh doanh', 'Văn chương', 'Đời thường'];
+  const draft = { source: '', mode: 'p', genre: 'Đời thường', segments: [], result: null, error: '', busy: false };
+
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char]));
+
+  function loadMammoth() {
+    if (window.mammoth) return Promise.resolve(window.mammoth);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+      script.onload = () => window.mammoth ? resolve(window.mammoth) : reject(new Error('Không tải được bộ đọc .docx.'));
+      script.onerror = () => reject(new Error('Không tải được bộ đọc .docx.'));
+      document.head.appendChild(script);
+    });
+  }
+
+  class TranslationChecker extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this.shadowRoot.addEventListener('input', event => this.handleInput(event));
+      this.shadowRoot.addEventListener('change', event => this.handleChange(event));
+      this.shadowRoot.addEventListener('click', event => this.handleClick(event));
+    }
+
+    connectedCallback() {
+      this.render();
+    }
+
+    handleInput(event) {
+      if (event.target.id === 'source') draft.source = event.target.value;
+      if (event.target.matches('[data-translation]')) {
+        draft.segments[Number(event.target.dataset.translation)].vi = event.target.value;
+      }
+    }
+
+    async handleChange(event) {
+      if (event.target.id === 'sourceFile' && event.target.files?.[0]) {
+        try {
+          const file = event.target.files[0];
+          if (!/\.(txt|md|docx)$/i.test(file.name)) throw new Error('Chỉ hỗ trợ tệp .txt, .md hoặc .docx.');
+          if (/\.docx$/i.test(file.name)) {
+            const mammoth = await loadMammoth();
+            const content = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+            draft.source = content.value;
+          } else {
+            draft.source = await file.text();
+          }
+          draft.error = '';
+        } catch (error) {
+          draft.error = error.message || 'Không đọc được tệp.';
+        }
+        this.render();
+      }
+      if (event.target.id === 'splitMode') draft.mode = event.target.value;
+      if (event.target.id === 'genre') draft.genre = event.target.value;
+    }
+
+    async handleClick(event) {
+      const button = event.target.closest('[data-action]');
+      if (!button || draft.busy) return;
+      const action = button.dataset.action;
+      if (action === 'split') this.splitSource();
+      if (action === 'back') {
+        draft.error = '';
+        this.render();
+      }
+      if (action === 'grade') await this.grade();
+      if (action === 'edit') {
+        draft.result = null;
+        this.render();
+      }
+      if (action === 'reset') {
+        Object.assign(draft, { source: '', mode: 'p', genre: 'Đời thường', segments: [], result: null, error: '', busy: false });
+        this.render();
+      }
+    }
+
+    splitSource() {
+      draft.error = '';
+      const source = draft.source.replace(/\r/g, '').trim();
+      if (!source) draft.error = 'Hãy tải lên hoặc dán văn bản tiếng Anh.';
+      else if (source.length > MAX_CHARS) draft.error = `Văn bản quá dài (${source.length}/${MAX_CHARS} ký tự).`;
+      else {
+        let parts = draft.mode === 'p'
+          ? source.split(/\n\s*\n+/)
+          : source.replace(/\n+/g, ' ').split(/(?<=[.!?])\s+(?=[\p{Lu}"“])/u);
+        parts = parts.map(part => part.trim()).filter(Boolean);
+        if (parts.length > MAX_SEGMENTS) draft.error = `Quá ${MAX_SEGMENTS} đoạn, hãy rút gọn văn bản.`;
+        else {
+          draft.segments = parts.map(en => ({ en, vi: '' }));
+          draft.result = null;
+        }
+      }
+      this.render();
+    }
+
+    async grade() {
+      draft.error = '';
+      const translated = draft.segments
+        .map((segment, i) => ({ i, en: segment.en, vi: segment.vi.trim() }))
+        .filter(segment => segment.vi);
+      if (!translated.length) {
+        draft.error = 'Bạn chưa dịch đoạn nào.';
+        this.render();
+        return;
+      }
+      draft.busy = true;
+      this.render();
+      try {
+        if (typeof window.getTranslationAccessToken !== 'function') {
+          throw new Error('Trang web chưa cấu hình xác thực Supabase cho tính năng này.');
+        }
+        const accessToken = await window.getTranslationAccessToken();
+        if (!accessToken) throw new Error('Hãy đăng nhập trong phần Settings trước khi chấm bài.');
+        const response = await fetch(this.getAttribute('data-api-url') || '/api/grade-translation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({ genre: draft.genre, segments: translated }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Không thể chấm bài.');
+        draft.result = result;
+      } catch (error) {
+        draft.error = `Không chấm được: ${error.message || 'lỗi mạng'}`;
+      } finally {
+        draft.busy = false;
+        this.render();
+      }
+    }
+
+    render() {
+      const styles = `
+        :host{--tx:#1f2328;--mu:#6b7280;--bg:#fff;--soft:#faf8f4;--bd:#e5e0d6;--ac:#7c5cff;--acbg:#f1edff;--ok:#15803d;--bad:#b91c1c;--wa:#a16207;display:block;color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+        :host-context([data-theme="dark"]){--tx:#e8e6e1;--mu:#9aa0a8;--bg:#20242a;--soft:#16181c;--bd:#33383f;--ac:#a891ff;--acbg:#302753;--ok:#4ade80;--bad:#f87171;--wa:#facc15}
+        *{box-sizing:border-box}.card{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+        h2{font-size:1.2rem;margin:0 0 4px}h3{font-size:1rem;margin:16px 0 8px}.muted{color:var(--mu);font-size:.88rem}
+        textarea,select,input[type=file]{width:100%;font:inherit;color:var(--tx);background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:9px}
+        textarea{min-height:110px;resize:vertical}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+        button{font:inherit;font-weight:650;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:var(--ac);color:#fff}
+        button.secondary{background:transparent;color:var(--ac);border:1px solid var(--ac)}button:disabled{opacity:.55;cursor:wait}
+        .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.source{background:var(--acbg);border-left:4px solid var(--ac);padding:10px 12px;border-radius:8px;white-space:pre-wrap}
+        .score{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 18px}.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--ac)}
+        .big{font-size:2.4rem;font-weight:800;color:var(--ac);line-height:1}.result-head{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+        .item{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:8px}.major{color:var(--bad);font-weight:700}.minor{color:var(--wa);font-weight:700}.ok{color:var(--ok);font-weight:700}
+        .tag{display:inline-block;font-size:.72rem;color:var(--mu);border:1px solid var(--bd);border-radius:99px;padding:0 9px;margin-right:6px}
+        .quote{text-decoration:line-through}.fix{color:var(--ok);font-weight:600}.error{color:var(--bad);margin-top:8px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}
+        th,td{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left;vertical-align:top}a{color:var(--ac)}
+        @media(max-width:640px){.grid{grid-template-columns:1fr}}
+      `;
+      const error = draft.error ? `<p class="error" role="alert">${escapeHtml(draft.error)}</p>` : '';
+      this.shadowRoot.innerHTML = `<style>${styles}</style>${this.content()}${error}`;
+    }
+
+    content() {
+      if (draft.result) return this.resultMarkup();
+      if (draft.segments.length) {
+        return `<section class="card"><h2>2. Bản dịch của bạn</h2><p class="muted">Dịch từng đoạn. AI sẽ nhận xét và chấm điểm, không dịch hộ bạn.</p>
+          ${draft.segments.map((segment, i) => `<div class="grid"><div class="source">${escapeHtml(segment.en)}</div><textarea data-translation="${i}" aria-label="Bản dịch đoạn ${i + 1}" placeholder="Bản dịch tiếng Việt">${escapeHtml(segment.vi)}</textarea></div>`).join('')}
+          <div class="row"><button data-action="grade" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'AI đang chấm...' : 'Chấm bài'}</button><button class="secondary" data-action="back">Đổi văn bản</button></div>
+          <p class="muted">${draft.busy ? 'Đang gửi bài dịch đến AI để đánh giá.' : 'Chỉ các đoạn đã dịch mới được gửi đi.'}</p></section>`;
+      }
+      return `<section class="card"><h2>1. Tải lên bản tiếng Anh</h2><p class="muted">Hỗ trợ .txt, .md, .docx hoặc dán trực tiếp. Tối đa ${MAX_CHARS} ký tự và ${MAX_SEGMENTS} đoạn.</p>
+        <input id="sourceFile" type="file" accept=".txt,.md,.docx">
+        <textarea id="source" placeholder="...hoặc dán văn bản tiếng Anh vào đây">${escapeHtml(draft.source)}</textarea>
+        <div class="row"><select id="splitMode" aria-label="Cách tách văn bản"><option value="p" ${draft.mode === 'p' ? 'selected' : ''}>Tách theo đoạn</option><option value="s" ${draft.mode === 's' ? 'selected' : ''}>Tách theo câu</option></select>
+        <select id="genre" aria-label="Thể loại văn bản">${GENRES.map(genre => `<option ${draft.genre === genre ? 'selected' : ''}>${escapeHtml(genre)}</option>`).join('')}</select>
+        <button data-action="split">Bắt đầu dịch</button></div></section>`;
+    }
+
+    resultMarkup() {
+      const result = draft.result;
+      const scores = result.scores || {};
+      let total = 0;
+      const scoreMarkup = Object.entries(CRITERIA).map(([key, [label, max]]) => {
+        const value = Math.max(0, Math.min(max, Math.round(Number(scores[key]) || 0)));
+        total += value;
+        return `<div><div>${label}: ${value}/${max}</div><div class="bar"><i style="width:${value / max * 100}%"></i></div></div>`;
+      }).join('');
+      const segmentMarkup = (result.segments || []).map(item => {
+        const index = Number(item.i);
+        const source = draft.segments[index];
+        if (!source) return '';
+        const issues = (item.issues || []).map(issue => {
+          const severity = ['major', 'minor', 'ok'].includes(issue.severity) ? issue.severity : 'minor';
+          const severityLabel = { major: 'Lỗi nặng', minor: 'Lỗi nhẹ', ok: 'Tốt' }[severity];
+          return `<div style="margin-top:7px"><span class="${severity}">${severityLabel}</span> <span class="tag">${escapeHtml(issue.type)}</span>
+            ${issue.quote ? `<div><span class="${severity === 'ok' ? 'fix' : 'quote'}">${escapeHtml(issue.quote)}</span>${issue.fix && severity !== 'ok' ? ` → <span class="fix">${escapeHtml(issue.fix)}</span>` : ''}</div>` : ''}
+            ${issue.why ? `<div>${escapeHtml(issue.why)}</div>` : ''}</div>`;
+        }).join('');
+        return `<div class="item"><div class="muted">Đoạn ${index + 1}: ${escapeHtml(source.en.slice(0, 160))}${source.en.length > 160 ? '…' : ''}</div>
+          <div class="muted">Bản dịch của bạn: ${escapeHtml(source.vi)}</div>${issues}${item.better ? `<p style="margin:8px 0 0"><strong>Gợi ý:</strong> ${escapeHtml(item.better)}</p>` : ''}</div>`;
+      }).join('');
+      const vocab = (result.vocab || []).map(word => {
+        const verdict = ['ok', 'improve', 'wrong'].includes(word.verdict) ? word.verdict : 'improve';
+        const label = { ok: 'Đúng', improve: 'Nên chỉnh', wrong: 'Sai nghĩa' }[verdict];
+        const slug = encodeURIComponent(String(word.word || '').toLowerCase().trim().replace(/\s+/g, '-'));
+        return `<tr><td><strong>${escapeHtml(word.word)}</strong><div class="muted">${escapeHtml([word.pos, word.cefr].filter(Boolean).join(' · '))}</div></td>
+          <td>${escapeHtml(word.sense)}</td><td>${escapeHtml(word.rendering)}</td><td><span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div></td>
+          <td><a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener noreferrer">Cambridge</a> · <a href="https://www.ldoceonline.com/dictionary/${slug}" target="_blank" rel="noopener noreferrer">Longman</a></td></tr>`;
+      }).join('');
+      return `<section class="card"><h2>3. Kết quả</h2><div class="result-head"><div><div class="big">${total}</div><div class="muted">/ 100</div></div><p>${escapeHtml(result.summary)}</p></div>
+        <div class="score">${scoreMarkup}</div><h3>Nhận xét từng đoạn</h3>${segmentMarkup || '<p class="muted">Không có nhận xét theo đoạn.</p>'}
+        ${vocab ? `<h3>Từ vựng đối chiếu</h3><p class="muted">AI nhận xét theo cách dùng, không tra trực tiếp từ điển. Hãy kiểm chứng qua liên kết.</p><div class="table-wrap"><table><thead><tr><th>Từ</th><th>Nghĩa trong ngữ cảnh</th><th>Bản dịch</th><th>Đánh giá</th><th>Tra cứu</th></tr></thead><tbody>${vocab}</tbody></table></div>` : ''}
+        ${result.tip ? `<p><strong>Gợi ý luyện tập:</strong> ${escapeHtml(result.tip)}</p>` : ''}
+        <div class="row"><button class="secondary" data-action="edit">Sửa và chấm lại</button><button class="secondary" data-action="reset">Bắt đầu văn bản mới</button></div>
+        <p class="muted">Điểm số là phản hồi tham khảo do AI tạo, không thay thế đánh giá của giáo viên.</p></section>`;
+    }
+  }
+
+  if (!customElements.get('translation-checker')) customElements.define('translation-checker', TranslationChecker);
+})();

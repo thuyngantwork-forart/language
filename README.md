@@ -17,9 +17,53 @@ Mở `http://localhost:4173`.
 3. Giữ **Framework Preset** ở `Other` và **Root Directory** là thư mục gốc.
 4. Deploy.
 
+## Tập dịch văn bản Anh → Việt
+
+Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` hoặc dán nguyên bản tiếng Anh, tách theo đoạn/câu, nhập bản dịch tiếng Việt và nhận điểm cùng nhận xét từ Gemini. Mỗi văn bản tối đa 4.000 ký tự và 40 đoạn. Chỉ các đoạn đã dịch được gửi đi. Bản gốc và bản dịch sẽ được gửi đến Google Gemini khi chấm; điểm số là phản hồi tham khảo.
+
+### Cấu hình Gemini trên Vercel
+
+1. Tạo API key tại [Google AI Studio](https://aistudio.google.com/apikey). Giữ key riêng tư; không dán vào HTML, JavaScript hoặc Git.
+2. Trong **Vercel → Project → Settings → Environment Variables**, thêm:
+   - `GEMINI_API_KEY`: key tạo ở Google AI Studio.
+   - `SUPABASE_URL`: cùng Project URL đang dùng trong `SUPABASE_CONFIG`.
+   - `SUPABASE_PUBLISHABLE_KEY`: cùng publishable key đang dùng trong `SUPABASE_CONFIG`.
+   - `GEMINI_MODEL` (không bắt buộc): mặc định `gemini-3.8-flash`.
+3. Chọn môi trường cần dùng (Production, Preview hoặc Development) và lưu.
+4. Vào **Deployments**, redeploy ứng dụng để nạp các biến mới.
+5. Đăng nhập website, mở tab **Tập dịch văn bản**, tải/dán văn bản, dịch rồi bấm **Chấm bài**.
+
+Tính khả dụng, quota và chi phí của Gemini phụ thuộc model và tài khoản Google AI Studio; xem [giá Gemini API](https://ai.google.dev/gemini-api/docs/pricing). API chấm bài yêu cầu đăng nhập bằng tài khoản trong **Settings → Đồng bộ đa thiết bị**. Endpoint kiểm tra phiên Supabase trước khi gọi Gemini; API key Gemini chỉ được đọc ở server.
+
+### Nhúng vào trang HTML khác
+
+Tab trên website này đã được tích hợp sẵn. Để thêm component vào một trang HTML khác trên cùng deployment, tải script trong `<head>`:
+
+```html
+<script src="/translation-checker.js" defer></script>
+```
+
+Đặt component tại vị trí muốn hiển thị trong `<body>`:
+
+```html
+<translation-checker></translation-checker>
+```
+
+Trang đó cần được phục vụ cùng origin với `/api/grade-translation` và cung cấp callback `window.getTranslationAccessToken` để trả về access token của phiên Supabase hiện tại. Website này đã cấu hình callback. Với ứng dụng khác, ví dụ:
+
+```js
+window.getTranslationAccessToken = async () => {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session?.access_token || null;
+};
+```
+
+Trong ví dụ, `supabase` cần là Supabase client của website nhúng. Nếu dùng domain/deployment khác, hãy triển khai cả `translation-checker.js` và API `/api/grade-translation` tại cùng origin, rồi cấu hình các biến môi trường ở deployment đó.
+
 ## Học từ vựng, lịch sử và thống kê
 
-Giữ nguyên năm tab **Overview**, **Learning Hub**, **Vocabulary**, **Daily Plan** và **Settings**. Dashboard học từ vựng, flashcard, Calendar và Statistics được đặt bên trong tab **Vocabulary**, không thay thế các tab hiện có. Mục tiêu mặc định là 10 từ mới và 20 lượt ôn mỗi ngày; có thể đổi trong Settings. Review chỉ lấy số từ trong giới hạn mục tiêu còn lại, nên từ quá hạn không bị dồn thành yêu cầu học bù trong một ngày.
+Giữ nguyên năm tab **Overview**, **Learning Hub**, **Vocabulary**, **Daily Plan** và **Settings**; tab **Tập dịch văn bản** được thêm riêng. Dashboard học từ vựng, flashcard, Calendar và Statistics được đặt bên trong tab **Vocabulary**, không thay thế các tab hiện có. Mục tiêu mặc định là 10 từ mới và 20 lượt ôn mỗi ngày; có thể đổi trong Settings. Review chỉ lấy số từ trong giới hạn mục tiêu còn lại, nên từ quá hạn không bị dồn thành yêu cầu học bù trong một ngày.
 
 Trong **Vocabulary**, mở phiên học để lật thẻ qua lại, xem nghĩa rồi chấm Again, Hard, Good hoặc Easy. Mỗi lượt chấm được lưu thành lịch sử riêng và cập nhật ngày ôn tiếp theo. Phần **Calendar** xem theo tháng, tuần hoặc ngày; chọn ngày để xem từ mới, lượt ôn, kết quả và thời gian. Màu đỏ chỉ đánh dấu ngày bỏ lỡ đã qua kể từ khi bắt đầu theo dõi. **Statistics** tổng hợp dữ liệu học và ôn thực tế.
 

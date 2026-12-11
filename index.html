@@ -8,6 +8,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script src="https://cdn.jsdelivr.net/npm/read-excel-file@5.8.8/bundle/read-excel-file.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/translation-checker.js" defer></script>
 <title>Language Journey — Master Tracker</title>
 <style>
 :root{--bg:#FAF8FF;--surface:#FFFFFF;--card:var(--surface);--border:#E9E4F5;--line:var(--border);--text:#1F1B2D;--text-muted:#6B6585;--muted:var(--text-muted);--primary:#7C5CFF;--primary-soft:#EFEAFF;--accent:var(--primary);--soft:var(--primary-soft);--pink:#FF6B9D;--pink-soft:#FFE8F0;--orange:#FF9F43;--orange-soft:#FFF1E0;--yellow:#FFD23F;--yellow-soft:#FFF7D6;--green:#2ED8A3;--green-soft:#DDFBF0;--blue:#3FA9FF;--blue-soft:#E1F2FF;--red:#FF5C5C;--red-soft:#FFE5E5;--good:var(--green);--warn:var(--orange);--danger:var(--red);--radius:18px}
@@ -94,7 +95,7 @@ const CEFR_CAN_DO={
  C1:['Hiểu ngữ cảnh tinh tế','Thuyết trình trôi chảy','Viết văn bản chuyên sâu','Dùng ngôn ngữ linh hoạt'],
  C2:['Hiểu gần như người bản ngữ','Thảo luận chuyên môn','Viết chính xác theo ngữ cảnh','Tự điều chỉnh cách diễn đạt']
 };
-const TABS=[['overview','Overview'],['hub','Learning Hub'],['vocabulary','Vocabulary'],['planner','Daily Plan'],['settings','Settings']];
+const TABS=[['overview','Overview'],['hub','Learning Hub'],['vocabulary','Vocabulary'],['planner','Daily Plan'],['translation','Tập dịch văn bản'],['settings','Settings']];
 const empty={version:8,profile:{name:'',dailyMinutes:60,preferredTime:'Evening',studyDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],interface:'vi',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',theme:'system',streakMinimum:15,streakFreeze:2,plannedRestDays:[],autoReschedule:false,dailyNewWords:10,reviewGoal:20,reminderTimes:['08:00','20:00'],notifications:false,hideVocabularyMeaning:false,vocabularyView:'cards'},languages:DEFAULT_LANGS.map(l=>({...l,dailyMinutes:20,monthlyVocabulary:30,monthlyHours:5,skills:['Reading','Listening','Speaking','Writing','Grammar','Vocabulary'],priorityLevel:'Medium'})),preferences:{style:'Balanced',difficulty:'Adaptive',dailyPlan:true,reminders:true,weakSkillPriority:true,adaptiveTime:true},vocabulary:[],learningEntries:[],resources:[],reviews:[],plans:[],todos:[],weeklyTasks:[],dailyTasks:[],goals:{dailyMinutes:60,dailyVocabulary:5,dailySessions:1,weeklyMinutes:300,weeklyVocabulary:25,weeklySessions:5,monthlyVocabulary:100,monthlyHours:20},customFields:{},notes:{}};
 let state,tab='overview',filterLang='all',filterStatus='',filterType='',search='',monthView='',calendarMonth='',calendarSelectedDate='',calendarMode='month',statisticsPeriod='week',reviewFilter='all',reviewTopic='',reviewDifficulty='',previewState=null,reviewSession=null,vocabularyView='cards',vocabularySection='words';
 const SUPABASE_CONFIG={url:'https://hqybdbldaznleckoecuz.supabase.co',key:'sb_publishable_eb0Yv219rdMQLxk37UEIMg_Nng-Oxap'},CLOUD_BACKUP_PREFIX='languageJourneyLocalBackup:';
@@ -175,6 +176,12 @@ function initializeCloudClient(){
  supabaseClient=window.supabase.createClient(config.url,config.key);
  return true;
 }
+window.getTranslationAccessToken=async function(){
+ if(!supabaseClient)throw Error('Không thể kết nối Supabase. Hãy tải lại trang.');
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw Error('Không lấy được phiên đăng nhập. Hãy đăng nhập lại.');
+ return data.session?.access_token||null;
+};
 function updateCloudStatus(){
  const status=$('#cloudStatus');
  if(status)status.textContent=cloudUser?`${cloudStatus} · ${cloudUser.email}`:cloudStatus;
@@ -759,6 +766,7 @@ function addTodo(){
 function toggleTodo(id){const todo=state.todos.find(item=>item.id===id);if(!todo)return;todo.completed=!todo.completed;todo.completedAt=todo.completed?new Date().toISOString():null;const daily=state.dailyTasks.find(x=>x.sourceTodoId===id);if(daily){daily.status=todo.completed?'Completed':'Pending';daily.completedQuantity=todo.completed?1:0;daily.completedAt=todo.completed?new Date().toISOString():null}save();render()}
 function removeTodo(id){if(!confirm('Xóa todo này?'))return;state.todos=state.todos.filter(todo=>todo.id!==id);state.dailyTasks=state.dailyTasks.filter(task=>task.sourceTodoId!==id);save();render()}
 const views={
+ translation(){return '<translation-checker></translation-checker>'},
  overview(){
   const entries=state.learningEntries,vocab=state.vocabulary,minutes=entries.reduce((sum,x)=>sum+Number(x.timeSpent||0),0),progress=goalProgress(),streak=streakState();
   const activeWeeklyIds=new Set(state.weeklyTasks.filter(x=>!x.deleted).map(x=>x.id)),currentWeekTasks=state.weeklyTasks.filter(x=>!x.deleted&&x.weekStart<=today()&&x.weekEnd>=today()),todayTasks=state.dailyTasks.filter(x=>(activeWeeklyIds.has(x.weeklyTaskId)||x.sourceTodoId)&&x.scheduledDate===today()),todayCompleted=todayTasks.filter(x=>x.status==='Completed').length;
