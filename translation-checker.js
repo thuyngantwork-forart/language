@@ -175,12 +175,10 @@
         this.render();
       }
       if (action === 'copy-revision') await this.copyRevision();
-      if (action === 'download-revision') this.downloadRevision();
       if (action === 'save-article') this.saveArticle();
       if (action === 'open-article') this.openArticle(button.dataset.articleId);
       if (action === 'delete-article') this.deleteArticle(button.dataset.articleId);
-      if (action === 'export-html') this.exportHtml(button.dataset.exportMode);
-      if (action === 'export-word') this.exportHtml(button.dataset.exportMode, 'word');
+      if (action === 'export-word') this.exportWord();
       if (action === 'add-selected-vocab') this.addSelectedVocab(button.dataset.vocabScope);
       if (action === 'new-article') {
         Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
@@ -431,16 +429,6 @@
       this.render();
     }
 
-    downloadRevision() {
-      const blob = new Blob([this.revisedText()], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'ban-dich-goi-y.txt';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
     saveArticle() {
       if (!draft.source.trim()) {
         draft.error = 'Hãy nhập hoặc tải văn bản nguồn trước khi lưu.';
@@ -531,14 +519,15 @@
       return `<section class="card"><h2>Kho bài dịch</h2>${rows || '<p class="muted">Chưa lưu bài dịch nào.</p>'}</section>`;
     }
 
-    exportHtml(mode, format = 'html') {
+    exportWord() {
       const reviewed = new Map((draft.result?.segments || []).map(segment => [segment.i, segment.revised]));
       const rows = draft.segments.map((segment, index) => {
-        const translation = mode === 'revised' && reviewed.has(index) ? reviewed.get(index) : segment.translation;
-        const english = draft.direction === 'en-vi' ? segment.source : translation;
-        const vietnamese = draft.direction === 'en-vi' ? translation : segment.source;
-        return `<tr><td>${escapeHtml(english)}</td><td>${escapeHtml(vietnamese)}</td></tr>`;
+        const aiSuggestion = reviewed.get(index) || '';
+        return `<tr><td>${escapeHtml(segment.source)}</td><td>${escapeHtml(segment.translation)}</td><td>${escapeHtml(aiSuggestion)}</td></tr>`;
       }).join('');
+      const headers = draft.direction === 'en-vi'
+        ? ['English', 'Bản dịch của bạn (Tiếng Việt)', 'Bản AI gợi ý (Tiếng Việt)']
+        : ['Tiếng Việt (bản gốc)', 'English · bản dịch của bạn', 'English · bản AI gợi ý'];
       const title = escapeHtml(draft.title.trim() || 'Bản dịch');
       const metadata = [
         `Ngày dịch: ${displayDate(draft.translationDate)}`,
@@ -546,15 +535,14 @@
       ].filter(Boolean).join(' · ');
       const reference = `<p class="source">${metadata}</p>`;
       const html = `<!doctype html><html lang="vi" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>
-        @page{size:landscape;margin:1.5cm}body{font:11pt/1.5 Calibri,Arial,sans-serif;max-width:1200px;margin:24px auto;padding:0 18px;color:#20242a}h1{font-size:18pt}.source{color:#606773}table{width:100%;border-collapse:collapse;table-layout:fixed;mso-table-lspace:0pt;mso-table-rspace:0pt}th,td{width:50%;border:1px solid #9aa0a8;padding:10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#f1edff;text-align:left}tr:nth-child(even){background:#fafafa}
-        </style></head><body><h1>${title}</h1>${reference}<table><thead><tr><th>English</th><th>Tiếng Việt${mode === 'revised' ? ' · Bản AI gợi ý' : ''}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
-      const isWord = format === 'word';
-      const blob = new Blob([html], { type: isWord ? 'application/msword;charset=utf-8' : 'text/html;charset=utf-8' });
+        @page{size:landscape;margin:1.5cm}body{font:11pt/1.5 Calibri,Arial,sans-serif;max-width:1200px;margin:24px auto;padding:0 18px;color:#20242a}h1{font-size:18pt}.source{color:#606773}table{width:100%;border-collapse:collapse;table-layout:fixed;mso-table-lspace:0pt;mso-table-rspace:0pt}th,td{width:33.333%;border:1px solid #9aa0a8;padding:10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#f1edff;text-align:left}tr:nth-child(even){background:#fafafa}
+        </style></head><body><h1>${title}</h1>${reference}<table><thead><tr>${headers.map(header => `<th>${header}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></body></html>`;
+      const blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       const filename = (draft.title.trim() || 'ban-dich').replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '') || 'ban-dich';
-      link.download = `${filename}.${isWord ? 'doc' : 'html'}`;
+      link.download = `${filename}.doc`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
@@ -691,9 +679,8 @@
       const segmentMarkup = this.segmentMarkup(result.segments || []);
       const vocab = result.vocab?.length ? this.vocabMarkup(result.vocab, 'summary') : '';
       return `<section class="card"><h2>3. Kết quả</h2><div class="result-head"><div><div class="big">${total}</div><div class="muted">/ 100</div></div><p>${escapeHtml(result.summary)}</p></div>
-        <div class="row"><button data-action="copy-revision">Sao chép toàn bộ bản gợi ý</button><button class="secondary" data-action="download-revision">Tải bản gợi ý .txt</button>
-        <button class="secondary" data-action="export-html" data-export-mode="translation">Xuất HTML · English trái / Việt phải</button><button class="secondary" data-action="export-html" data-export-mode="revised">Xuất HTML · bản AI (English trái / Việt phải)</button>
-        <button class="secondary" data-action="export-word" data-export-mode="translation">Tải Word .doc · bản dịch của bạn</button><button class="secondary" data-action="export-word" data-export-mode="revised">Tải Word .doc · bản AI gợi ý</button><button class="secondary" data-action="save-article">Lưu bài</button></div>
+        <div class="row"><button data-action="copy-revision">Sao chép toàn bộ bản gợi ý</button>
+        <button class="secondary" data-action="export-word">Tải Word .doc · English | bản dịch của bạn | bản AI gợi ý</button><button class="secondary" data-action="save-article">Lưu bài</button></div>
         <div class="score">${scoreMarkup}</div><h3>Nhận xét từng đoạn</h3>${segmentMarkup || '<p class="muted">Không có nhận xét theo đoạn.</p>'}
         ${vocab ? `<h3>Từ vựng đối chiếu</h3><p class="muted">AI nhận xét theo cách dùng, không tra trực tiếp từ điển. Hãy kiểm chứng qua liên kết.</p>${vocab}` : ''}
         ${result.tip ? `<p><strong>Gợi ý luyện tập:</strong> ${escapeHtml(result.tip)}</p>` : ''}

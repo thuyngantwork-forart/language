@@ -19,7 +19,7 @@ Mở `http://localhost:4173`.
 
 ## Tập dịch văn bản Anh ↔ Việt
 
-Tab **Tập dịch văn bản** cho phép chọn chiều Anh → Việt hoặc Việt → Anh, tải lên `.txt`, `.md`, `.docx` hoặc dán văn bản dài, nhập tiêu đề, **SOURCE** (tên bài báo/nguồn để lưu) và ngày dịch rồi tách theo đoạn/câu. Có thể chạy **AI chọn từ mới trong bài** trước khi dịch/chấm; chọn nhiều từ để lưu thẳng vào **Vocabulary**, với dữ liệu theo mẫu Excel và SOURCE của bài. Không cần chọn thể loại; AI tự đánh giá sắc thái dựa trên nội dung. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ. Màn dịch chỉ hiện một đoạn tại một thời điểm, nguyên bản và ô dịch đặt song song; sau khi chấm, xem bản chỉnh sửa rồi bấm sang đoạn tiếp theo. Có thể xuất toàn bài HTML hoặc Word-compatible `.doc` với **English ở cột trái, Tiếng Việt ở cột phải** theo bản dịch của người học hoặc bản AI gợi ý, kèm ngày dịch và SOURCE. Mục **Xuất CSV theo mẫu Excel** tải Vocabulary đủ 36 cột để mở bằng Excel. Bài đã lưu xuất hiện trong kho bài dịch, được lưu trong dữ liệu ứng dụng và đồng bộ qua Supabase khi đăng nhập; có thể mở lại hoặc xóa. Kết quả và điểm số AI chỉ mang tính tham khảo.
+Tab **Tập dịch văn bản** cho phép chọn chiều Anh → Việt hoặc Việt → Anh, tải lên `.txt`, `.md`, `.docx` hoặc dán văn bản dài, nhập tiêu đề, **SOURCE** (tên bài báo/nguồn để lưu) và ngày dịch rồi tách theo đoạn/câu. Có thể chạy **AI chọn từ mới trong bài** trước khi dịch/chấm; chọn nhiều từ để lưu thẳng vào **Vocabulary**, với dữ liệu theo mẫu Excel và SOURCE của bài. Không cần chọn thể loại; AI tự đánh giá sắc thái dựa trên nội dung. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ. Màn dịch chỉ hiện một đoạn tại một thời điểm, nguyên bản và ô dịch đặt song song; sau khi chấm, xem bản chỉnh sửa rồi bấm sang đoạn tiếp theo. Có thể tải toàn bài dưới dạng Word-compatible `.doc`, gồm ba cột bản gốc, bản dịch của người học và bản AI gợi ý; tài liệu kèm ngày dịch và SOURCE. Với chiều Anh → Việt, cột lần lượt là **English | Bản dịch của bạn | Bản AI gợi ý**. Mục **Xuất CSV theo mẫu Excel** tải Vocabulary đủ 36 cột để mở bằng Excel. Bài đã lưu xuất hiện trong kho bài dịch, được lưu trong dữ liệu ứng dụng và đồng bộ qua Supabase khi đăng nhập; có thể mở lại hoặc xóa. Kết quả và điểm số AI chỉ mang tính tham khảo.
 
 ### Cấu hình Gemini trên Vercel
 
@@ -32,7 +32,7 @@ Tab **Tập dịch văn bản** cho phép chọn chiều Anh → Việt hoặc V
 3. Chọn môi trường cần dùng (Production, Preview hoặc Development) và lưu.
 4. Vào **Deployments**, redeploy ứng dụng để nạp các biến mới.
 5. Đăng nhập website, mở tab **Tập dịch văn bản**, chọn chiều dịch, tải/dán văn bản; dùng **AI chọn từ mới trong bài** để lưu từ vựng riêng hoặc bấm **Tách đoạn và bắt đầu dịch** để luyện/chấm từng đoạn.
-6. Dịch đoạn đang hiển thị, bấm **Chấm đoạn này**, xem góp ý/bản chỉnh sửa, rồi bấm **Đoạn tiếp theo**. Từ mới gợi ý có thể thêm vào Vocabulary; sau đoạn cuối, mở tổng kết để sao chép hoặc tải bản gợi ý `.txt`.
+6. Dịch đoạn đang hiển thị, bấm **Chấm đoạn này**, xem góp ý/bản chỉnh sửa, rồi bấm **Đoạn tiếp theo**. Từ mới gợi ý có thể thêm vào Vocabulary; sau đoạn cuối, mở tổng kết để sao chép bản gợi ý hoặc tải bản Word ba cột.
 
 Tính khả dụng, quota và chi phí của Gemini phụ thuộc model và tài khoản Google AI Studio; xem [giá Gemini API](https://ai.google.dev/gemini-api/docs/pricing). API chấm bài yêu cầu đăng nhập bằng tài khoản trong **Settings → Đồng bộ đa thiết bị**. Endpoint kiểm tra phiên Supabase trước khi gọi Gemini; API key Gemini chỉ được đọc ở server.
 
