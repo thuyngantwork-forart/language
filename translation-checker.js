@@ -16,7 +16,7 @@
   const displayDate = value => value
     ? new Date(`${value}T00:00:00`).toLocaleDateString('vi-VN')
     : '';
-  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
+  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -116,6 +116,12 @@
       if (event.target.id === 'splitMode') draft.mode = event.target.value;
       if (event.target.id === 'direction') draft.direction = event.target.value;
       if (event.target.id === 'translationDate') draft.translationDate = event.target.value || localDate();
+      if (event.target.matches('[data-vocab-select]')) {
+        const key = event.target.dataset.vocabKey;
+        if (event.target.checked) draft.selectedVocab[key] = true;
+        else delete draft.selectedVocab[key];
+        this.render();
+      }
     }
 
     async handleClick(event) {
@@ -152,7 +158,7 @@
         this.render();
       }
       if (action === 'reset') {
-        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
+        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
         this.render();
       }
       if (action === 'toggle-source-size') {
@@ -165,8 +171,10 @@
       if (action === 'open-article') this.openArticle(button.dataset.articleId);
       if (action === 'delete-article') this.deleteArticle(button.dataset.articleId);
       if (action === 'export-html') this.exportHtml(button.dataset.exportMode);
+      if (action === 'export-word') this.exportHtml(button.dataset.exportMode, 'word');
+      if (action === 'add-selected-vocab') this.addSelectedVocab(button.dataset.vocabScope);
       if (action === 'new-article') {
-        Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
+        Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
         this.render();
       }
     }
@@ -294,6 +302,46 @@
       this.render();
     }
 
+    addSelectedVocab(scope) {
+      draft.error = '';
+      draft.notice = '';
+      if (typeof window.addTranslationVocabularyWord !== 'function') {
+        draft.error = 'Trang web chưa kết nối chức năng Vocabulary.';
+        this.render();
+        return;
+      }
+      const words = scope === 'summary'
+        ? draft.result?.vocab || []
+        : draft.segmentResults[draft.currentIndex]?.vocab || [];
+      const selected = [...new Map(words
+        .filter(word => draft.selectedVocab[String(word.word || '').trim().toLowerCase()])
+        .map(word => [String(word.word || '').trim().toLowerCase(), word])).values()];
+      if (!selected.length) {
+        draft.error = 'Hãy chọn ít nhất một từ mới.';
+        this.render();
+        return;
+      }
+      let added = 0;
+      let existing = 0;
+      for (const word of selected) {
+        const key = String(word.word || '').trim().toLowerCase();
+        try {
+          const result = window.addTranslationVocabularyWord(word);
+          draft.addedVocab[key] = result.status;
+          delete draft.selectedVocab[key];
+          if (result.status === 'added') added += 1;
+          else existing += 1;
+        } catch (error) {
+          draft.error = `Không thêm được “${word.word}”: ${error.message || 'lỗi không xác định'}`;
+          break;
+        }
+      }
+      if (!draft.error) {
+        draft.notice = `Đã thêm ${added} từ mới vào Vocabulary${existing ? `; ${existing} từ đã có sẵn` : ''}.`;
+      }
+      this.render();
+    }
+
     revisedText() {
       return (draft.result?.segments || [])
         .slice()
@@ -382,6 +430,8 @@
         segmentResults: Array.isArray(article.segmentResults) ? article.segmentResults : [],
         currentIndex: 0,
         result: article.result || null,
+        selectedVocab: {},
+        addedVocab: {},
         stage: article.result ? 'results' : article.segments?.length ? 'translate' : 'source',
         error: '',
         notice: '',
@@ -411,7 +461,7 @@
       return `<section class="card"><h2>Kho bài dịch</h2>${rows || '<p class="muted">Chưa lưu bài dịch nào.</p>'}</section>`;
     }
 
-    exportHtml(mode) {
+    exportHtml(mode, format = 'html') {
       const reviewed = new Map((draft.result?.segments || []).map(segment => [segment.i, segment.revised]));
       const rows = draft.segments.map((segment, index) => {
         const translation = mode === 'revised' && reviewed.has(index) ? reviewed.get(index) : segment.translation;
@@ -425,14 +475,16 @@
         draft.sourceReference.trim() ? `SOURCE: ${escapeHtml(draft.sourceReference)}` : '',
       ].filter(Boolean).join(' · ');
       const reference = `<p class="source">${metadata}</p>`;
-      const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>
-        body{font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:1200px;margin:32px auto;padding:0 18px;color:#20242a}h1{font-size:1.6rem}.source{color:#606773}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{width:50%;border:1px solid #d6dbe2;padding:12px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#f1edff;text-align:left}tr:nth-child(even){background:#fafafa}@media(max-width:650px){body{margin:16px auto;padding:0 10px}th,td{padding:8px;font-size:.9rem}}
+      const html = `<!doctype html><html lang="vi" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>
+        @page{size:landscape;margin:1.5cm}body{font:11pt/1.5 Calibri,Arial,sans-serif;max-width:1200px;margin:24px auto;padding:0 18px;color:#20242a}h1{font-size:18pt}.source{color:#606773}table{width:100%;border-collapse:collapse;table-layout:fixed;mso-table-lspace:0pt;mso-table-rspace:0pt}th,td{width:50%;border:1px solid #9aa0a8;padding:10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#f1edff;text-align:left}tr:nth-child(even){background:#fafafa}
         </style></head><body><h1>${title}</h1>${reference}<table><thead><tr><th>English</th><th>Tiếng Việt${mode === 'revised' ? ' · Bản AI gợi ý' : ''}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const isWord = format === 'word';
+      const blob = new Blob([html], { type: isWord ? 'application/msword;charset=utf-8' : 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${(draft.title.trim() || 'ban-dich').replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '') || 'ban-dich'}.html`;
+      const filename = (draft.title.trim() || 'ban-dich').replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '') || 'ban-dich';
+      link.download = `${filename}.${isWord ? 'doc' : 'html'}`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
@@ -522,6 +574,9 @@
     }
 
     vocabMarkup(words, scope) {
+      const selectedCount = new Set(words
+        .filter(word => draft.selectedVocab[String(word.word || '').trim().toLowerCase()])
+        .map(word => String(word.word || '').trim().toLowerCase())).size;
       const rows = words.map((word, index) => {
         const verdict = ['ok', 'improve', 'wrong'].includes(word.verdict) ? word.verdict : 'improve';
         const label = { ok: 'Đúng', improve: 'Nên chỉnh', wrong: 'Sai nghĩa' }[verdict];
@@ -531,11 +586,17 @@
         const addButton = typeof window.addTranslationVocabularyWord === 'function'
           ? `<button class="secondary" data-action="add-vocab" data-vocab-scope="${scope}" data-vocab-index="${index}" ${addedStatus ? 'disabled' : ''}>${addedStatus === 'added' ? 'Đã thêm' : addedStatus === 'existing' ? 'Đã có trong Vocabulary' : '+ Thêm từ mới'}</button>`
           : '';
-        return `<tr><td><strong>${escapeHtml(word.word)}</strong><div class="muted">${escapeHtml([word.pos, word.cefr].filter(Boolean).join(' · '))}</div></td>
+        const checkbox = typeof window.addTranslationVocabularyWord === 'function'
+          ? `<input type="checkbox" data-vocab-select data-vocab-key="${escapeHtml(key)}" aria-label="Chọn ${escapeHtml(word.word)}" ${draft.selectedVocab[key] ? 'checked' : ''}>`
+          : '';
+        return `<tr><td>${checkbox}</td><td><strong>${escapeHtml(word.word)}</strong><div class="muted">${escapeHtml([word.pos, word.cefr].filter(Boolean).join(' · '))}</div></td>
           <td>${escapeHtml(word.sense)}</td><td>${escapeHtml(word.rendering)}</td><td><span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div></td>
           <td><a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener noreferrer">Cambridge</a> · <a href="https://www.ldoceonline.com/dictionary/${slug}" target="_blank" rel="noopener noreferrer">Longman</a></td><td>${addButton}</td></tr>`;
       }).join('');
-      return `<div class="table-wrap"><table><thead><tr><th>Từ</th><th>Nghĩa trong ngữ cảnh</th><th>Bản dịch</th><th>Đánh giá</th><th>Tra cứu</th><th>Vocabulary</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      const bulkAction = typeof window.addTranslationVocabularyWord === 'function'
+        ? `<div class="row"><button class="secondary" data-action="add-selected-vocab" data-vocab-scope="${scope}" ${selectedCount ? '' : 'disabled'}>Lưu ${selectedCount ? `${selectedCount} ` : ''}từ đã chọn vào Vocabulary</button></div>`
+        : '';
+      return `<div class="table-wrap"><table><thead><tr><th>Chọn</th><th>Từ</th><th>Nghĩa trong ngữ cảnh</th><th>Bản dịch</th><th>Đánh giá</th><th>Tra cứu</th><th>Vocabulary</th></tr></thead><tbody>${rows}</tbody></table></div>${bulkAction}`;
     }
 
     resultMarkup() {
@@ -551,7 +612,8 @@
       const vocab = result.vocab?.length ? this.vocabMarkup(result.vocab, 'summary') : '';
       return `<section class="card"><h2>3. Kết quả</h2><div class="result-head"><div><div class="big">${total}</div><div class="muted">/ 100</div></div><p>${escapeHtml(result.summary)}</p></div>
         <div class="row"><button data-action="copy-revision">Sao chép toàn bộ bản gợi ý</button><button class="secondary" data-action="download-revision">Tải bản gợi ý .txt</button>
-        <button class="secondary" data-action="export-html" data-export-mode="translation">Xuất HTML · English trái / Việt phải</button><button class="secondary" data-action="export-html" data-export-mode="revised">Xuất HTML · bản AI (English trái / Việt phải)</button><button class="secondary" data-action="save-article">Lưu bài</button></div>
+        <button class="secondary" data-action="export-html" data-export-mode="translation">Xuất HTML · English trái / Việt phải</button><button class="secondary" data-action="export-html" data-export-mode="revised">Xuất HTML · bản AI (English trái / Việt phải)</button>
+        <button class="secondary" data-action="export-word" data-export-mode="translation">Tải Word .doc · bản dịch của bạn</button><button class="secondary" data-action="export-word" data-export-mode="revised">Tải Word .doc · bản AI gợi ý</button><button class="secondary" data-action="save-article">Lưu bài</button></div>
         <div class="score">${scoreMarkup}</div><h3>Nhận xét từng đoạn</h3>${segmentMarkup || '<p class="muted">Không có nhận xét theo đoạn.</p>'}
         ${vocab ? `<h3>Từ vựng đối chiếu</h3><p class="muted">AI nhận xét theo cách dùng, không tra trực tiếp từ điển. Hãy kiểm chứng qua liên kết.</p>${vocab}` : ''}
         ${result.tip ? `<p><strong>Gợi ý luyện tập:</strong> ${escapeHtml(result.tip)}</p>` : ''}
