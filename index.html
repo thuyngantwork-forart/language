@@ -197,7 +197,7 @@ window.addTranslationVocabularyWord=function(word){
   id:uid(),languageId:'english',date:today(),term,type,topic:text(word.topic)||'Translation practice',status:'New',difficulty,confidence:3,
   meaningEn:text(word.meaningEn),meaningVi:text(word.meaningVi||word.sense||word.rendering),pronunciation:text(word.pronunciation),
   wordFamilies:text(word.wordFamilies),collocations:text(word.collocations),synonyms:text(word.synonyms),antonyms:text(word.antonyms),relatedWords:text(word.relatedWords),
-  example:text(word.example),context:text(word.context||word.note),mistakes:text(word.mistakes),translation:text(word.rendering),source:text(word.source)||'Translation practice',
+  example:text(word.example),context:text(word.context||word.note),mistakes:text(word.mistakes),translation:text(word.rendering||word.translation),source:text(word.source)||'Translation practice',
   cefr,lastReviewed:'',reviewDate:'',reviewCount:0,chineseCharacters:'',pinyin:'',radical:'',strokeCount:'',measureWords:'',hsk:'',gender:'',
   plural:text(word.plural),conjugation:text(word.conjugation),wordFormation:text(word.wordFormation),prefix:text(word.prefix),suffix:text(word.suffix),
  });

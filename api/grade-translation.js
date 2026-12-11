@@ -40,6 +40,14 @@ function validateResult(result, requestedIndices) {
   return result.tip === undefined || typeof result.tip === 'string';
 }
 
+function geminiFailureMessage(status) {
+  if (status === 400 || status === 404) return `Gemini từ chối model hoặc yêu cầu (HTTP ${status}). Kiểm tra GEMINI_MODEL và cấu hình API trên Vercel.`;
+  if (status === 401 || status === 403) return 'Gemini từ chối API key hoặc key chưa được cấp quyền. Kiểm tra GEMINI_API_KEY trong Vercel.';
+  if (status === 429) return 'Gemini đang vượt hạn mức hoặc số lượt gọi. Kiểm tra quota/billing của Google AI Studio rồi thử lại.';
+  if (status >= 500) return 'Gemini đang gặp sự cố tạm thời. Vui lòng thử lại sau.';
+  return `Gemini không xử lý được yêu cầu (HTTP ${status}).`;
+}
+
 module.exports = async function gradeTranslation(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -134,8 +142,14 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
   }
 
   if (!upstream.ok) {
-    console.error('Gemini translation grading returned status:', upstream.status);
-    return send(res, 502, { error: 'Dịch vụ AI không chấm được bài lúc này.' });
+    let providerStatus = '';
+    try {
+      providerStatus = (await upstream.json()).error?.status || '';
+    } catch (error) {
+      console.error('Could not parse Gemini grading error response:', error.message);
+    }
+    console.error('Gemini translation grading returned status:', upstream.status, providerStatus);
+    return send(res, 502, { error: geminiFailureMessage(upstream.status) });
   }
 
   let result;

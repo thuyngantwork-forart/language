@@ -16,7 +16,7 @@
   const displayDate = value => value
     ? new Date(`${value}T00:00:00`).toLocaleDateString('vi-VN')
     : '';
-  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
+  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -80,7 +80,13 @@
     }
 
     handleInput(event) {
-      if (event.target.id === 'source') draft.source = event.target.value;
+      if (event.target.id === 'source') {
+        if (draft.source !== event.target.value) {
+          draft.extractedVocab = null;
+          draft.selectedVocab = {};
+        }
+        draft.source = event.target.value;
+      }
       if (event.target.id === 'articleTitle') draft.title = event.target.value;
       if (event.target.id === 'sourceReference') draft.sourceReference = event.target.value;
       if (event.target.id === 'translationDate') draft.translationDate = event.target.value || localDate();
@@ -107,6 +113,8 @@
           } else {
             draft.source = await file.text();
           }
+          draft.extractedVocab = null;
+          draft.selectedVocab = {};
           draft.error = '';
         } catch (error) {
           draft.error = error.message || 'Không đọc được tệp.';
@@ -139,6 +147,7 @@
         this.render();
       }
       if (action === 'grade') await this.grade();
+      if (action === 'extract-vocabulary') await this.extractVocabulary();
       if (action === 'previous') {
         draft.currentIndex = Math.max(0, draft.currentIndex - 1);
         draft.error = '';
@@ -158,7 +167,7 @@
         this.render();
       }
       if (action === 'reset') {
-        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
+        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
         this.render();
       }
       if (action === 'toggle-source-size') {
@@ -174,7 +183,7 @@
       if (action === 'export-word') this.exportHtml(button.dataset.exportMode, 'word');
       if (action === 'add-selected-vocab') this.addSelectedVocab(button.dataset.vocabScope);
       if (action === 'new-article') {
-        Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
+        Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
         this.render();
       }
     }
@@ -250,6 +259,55 @@
       }
     }
 
+    async extractVocabulary() {
+      draft.error = '';
+      draft.notice = '';
+      const source = draft.source.trim();
+      if (!source) {
+        draft.error = 'Hãy tải lên hoặc dán bài báo trước khi AI chọn từ mới.';
+        this.render();
+        return;
+      }
+      if (source.length > MAX_CHARS) {
+        draft.error = `Văn bản vượt quá ${MAX_CHARS.toLocaleString('vi-VN')} ký tự.`;
+        this.render();
+        return;
+      }
+      draft.busy = true;
+      draft.progress = 'AI đang đọc bài và điền dữ liệu từ vựng...';
+      try {
+        if (typeof window.getTranslationAccessToken !== 'function') {
+          throw new Error('Trang web chưa cấu hình xác thực Supabase cho tính năng này.');
+        }
+        const accessToken = await window.getTranslationAccessToken();
+        if (!accessToken) throw new Error('Hãy đăng nhập trong phần Settings trước khi dùng AI.');
+        this.render();
+        const response = await fetch(this.getAttribute('data-extract-api-url') || '/api/extract-vocabulary', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({
+            direction: draft.direction,
+            sourceName: draft.sourceReference.trim() || draft.title.trim(),
+            source,
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Không thể trích từ mới.');
+        if (!Array.isArray(result.vocab)) throw new Error('AI trả về danh sách từ không hợp lệ.');
+        draft.extractedVocab = result.vocab;
+        draft.selectedVocab = {};
+        draft.notice = result.vocab.length
+          ? `AI đã chọn ${result.vocab.length} từ/cụm từ. Chọn từ muốn lưu vào Vocabulary.`
+          : 'AI không tìm được từ/cụm từ phù hợp trong bài.';
+      } catch (error) {
+        draft.error = `Không chọn được từ mới: ${error.message || 'lỗi mạng'}`;
+      } finally {
+        draft.busy = false;
+        draft.progress = '';
+        this.render();
+      }
+    }
+
     finish() {
       const results = draft.segmentResults;
       const missing = results.filter(result => !result).length;
@@ -277,7 +335,9 @@
     addVocab(button) {
       const source = button.dataset.vocabScope === 'summary'
         ? draft.result?.vocab
-        : draft.segmentResults[draft.currentIndex]?.vocab;
+        : button.dataset.vocabScope === 'extracted'
+          ? draft.extractedVocab
+          : draft.segmentResults[draft.currentIndex]?.vocab;
       const word = source?.[Number(button.dataset.vocabIndex)];
       const key = String(word?.word || '').trim().toLowerCase();
       if (!key) {
@@ -315,7 +375,9 @@
       }
       const words = scope === 'summary'
         ? draft.result?.vocab || []
-        : draft.segmentResults[draft.currentIndex]?.vocab || [];
+        : scope === 'extracted'
+          ? draft.extractedVocab || []
+          : draft.segmentResults[draft.currentIndex]?.vocab || [];
       const selected = [...new Map(words
         .filter(word => draft.selectedVocab[String(word.word || '').trim().toLowerCase()])
         .map(word => [String(word.word || '').trim().toLowerCase(), word])).values()];
@@ -399,6 +461,7 @@
         source: draft.source,
         segments: draft.segments,
         segmentResults: draft.segmentResults,
+        extractedVocab: draft.extractedVocab,
         result: draft.result,
         createdAt: draft.articleId
           ? window.getTranslationArticles?.().find(item => item.id === draft.articleId)?.createdAt || new Date().toISOString()
@@ -434,6 +497,7 @@
         direction: article.direction === 'vi-en' ? 'vi-en' : 'en-vi',
         segments: Array.isArray(article.segments) ? article.segments : [],
         segmentResults: Array.isArray(article.segmentResults) ? article.segmentResults : [],
+        extractedVocab: Array.isArray(article.extractedVocab) ? article.extractedVocab : null,
         currentIndex: 0,
         result: article.result || null,
         selectedVocab: {},
@@ -547,8 +611,9 @@
         <textarea id="source" class="source-input ${draft.sourceExpanded ? 'expanded' : ''}" placeholder="...hoặc dán văn bản nguồn vào đây">${escapeHtml(draft.source)}</textarea>
         <div class="row"><select id="splitMode" aria-label="Cách tách văn bản"><option value="p" ${draft.mode === 'p' ? 'selected' : ''}>Tách theo đoạn</option><option value="s" ${draft.mode === 's' ? 'selected' : ''}>Tách theo câu</option></select>
         <button class="secondary" data-action="toggle-source-size">${draft.sourceExpanded ? 'Thu gọn ô nhập' : 'Mở rộng ô nhập'}</button><button data-action="split">Tách đoạn và bắt đầu dịch</button>
+        <button class="secondary" data-action="extract-vocabulary" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'AI đang xử lý...' : 'AI chọn từ mới trong bài'}</button>
         <button class="secondary" data-action="save-article">Lưu nguồn vào kho</button>
-        ${draft.segments.length ? '<button class="secondary" data-action="resume">Quay lại bản dịch đang làm</button>' : ''}</div></section>${this.savedArticlesMarkup()}`;
+        ${draft.segments.length ? '<button class="secondary" data-action="resume">Quay lại bản dịch đang làm</button>' : ''}</div></section>${this.extractedVocabMarkup()}${this.savedArticlesMarkup()}`;
     }
 
     currentFeedbackMarkup(result) {
@@ -595,14 +660,23 @@
         const checkbox = typeof window.addTranslationVocabularyWord === 'function'
           ? `<input type="checkbox" data-vocab-select data-vocab-key="${escapeHtml(key)}" aria-label="Chọn ${escapeHtml(word.word)}" ${draft.selectedVocab[key] ? 'checked' : ''}>`
           : '';
+        const assessment = scope === 'extracted'
+          ? `<span class="tag">${escapeHtml(word.difficulty || 'Từ mới')}</span>`
+          : `<span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div>`;
         return `<tr><td>${checkbox}</td><td><strong>${escapeHtml(word.word)}</strong><div class="muted">${escapeHtml([word.pos, word.cefr].filter(Boolean).join(' · '))}</div></td>
-          <td>${escapeHtml(word.sense)}</td><td>${escapeHtml(word.rendering)}</td><td><span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div></td>
+          <td>${escapeHtml(word.sense || word.meaningVi)}</td><td>${escapeHtml(word.rendering || word.translation || word.meaningVi)}</td><td>${assessment}</td>
           <td><a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener noreferrer">Cambridge</a> · <a href="https://www.ldoceonline.com/dictionary/${slug}" target="_blank" rel="noopener noreferrer">Longman</a></td><td>${addButton}</td></tr>`;
       }).join('');
       const bulkAction = typeof window.addTranslationVocabularyWord === 'function'
         ? `<div class="row"><button class="secondary" data-action="add-selected-vocab" data-vocab-scope="${scope}" ${selectedCount ? '' : 'disabled'}>Lưu ${selectedCount ? `${selectedCount} ` : ''}từ đã chọn vào Vocabulary</button></div>`
         : '';
       return `<div class="table-wrap"><table><thead><tr><th>Chọn</th><th>Từ</th><th>Nghĩa trong ngữ cảnh</th><th>Bản dịch</th><th>Đánh giá</th><th>Tra cứu</th><th>Vocabulary</th></tr></thead><tbody>${rows}</tbody></table></div>${bulkAction}`;
+    }
+
+    extractedVocabMarkup() {
+      if (!Array.isArray(draft.extractedVocab)) return '';
+      return `<section class="card"><h2>Từ mới AI chọn từ bài</h2><p class="muted">AI đã điền các trường theo mẫu Excel. Chọn những từ muốn thêm vào Vocabulary.</p>
+        ${draft.extractedVocab.length ? this.vocabMarkup(draft.extractedVocab, 'extracted') : '<p class="muted">Không tìm được từ/cụm từ phù hợp.</p>'}</section>`;
     }
 
     resultMarkup() {
