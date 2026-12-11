@@ -19,7 +19,7 @@ Mở `http://localhost:4173`.
 
 ## Tập dịch văn bản Anh → Việt
 
-Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` hoặc dán nguyên bản tiếng Anh, tách theo đoạn/câu, nhập bản dịch tiếng Việt và nhận điểm cùng nhận xét từ Gemini. Mỗi văn bản tối đa 4.000 ký tự và 40 đoạn. Chỉ các đoạn đã dịch được gửi đi. Bản gốc và bản dịch sẽ được gửi đến Google Gemini khi chấm; điểm số là phản hồi tham khảo.
+Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` hoặc dán nguyên bản tiếng Anh dài, mở rộng ô nhập, tách theo đoạn/câu và dịch trong hai cột song song. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ, các bản dịch được gửi đến Gemini theo từng nhóm. Kết quả có điểm, nhận xét, bản chỉnh sửa đề xuất cho từng đoạn và nút sao chép/tải toàn bộ bản gợi ý. Chỉ các đoạn đã dịch được gửi đi; điểm số là phản hồi tham khảo.
 
 ### Cấu hình Gemini trên Vercel
 
@@ -31,7 +31,8 @@ Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` ho�
    - `GEMINI_MODEL` (không bắt buộc): mặc định `gemini-3.8-flash`.
 3. Chọn môi trường cần dùng (Production, Preview hoặc Development) và lưu.
 4. Vào **Deployments**, redeploy ứng dụng để nạp các biến mới.
-5. Đăng nhập website, mở tab **Tập dịch văn bản**, tải/dán văn bản, dịch rồi bấm **Chấm bài**.
+5. Đăng nhập website, mở tab **Tập dịch văn bản**, tải/dán văn bản, bấm **Tách đoạn và bắt đầu dịch**, rồi nhập bản dịch ở cột bên phải.
+6. Bấm **Chấm và sửa bằng Gemini**. Với văn bản dài, trang tự chia yêu cầu thành các nhóm và hiển thị tiến độ; kết quả cho phép sao chép hoặc tải bản dịch gợi ý `.txt`.
 
 Tính khả dụng, quota và chi phí của Gemini phụ thuộc model và tài khoản Google AI Studio; xem [giá Gemini API](https://ai.google.dev/gemini-api/docs/pricing). API chấm bài yêu cầu đăng nhập bằng tài khoản trong **Settings → Đồng bộ đa thiết bị**. Endpoint kiểm tra phiên Supabase trước khi gọi Gemini; API key Gemini chỉ được đọc ở server.
 
@@ -49,7 +50,7 @@ Tab trên website này đã được tích hợp sẵn. Để thêm component v�
 <translation-checker></translation-checker>
 ```
 
-Trang đó cần được phục vụ cùng origin với `/api/grade-translation` và cung cấp callback `window.getTranslationAccessToken` để trả về access token của phiên Supabase hiện tại. Website này đã cấu hình callback. Với ứng dụng khác, ví dụ:
+Trang đó cần được phục vụ cùng origin với `/api/grade-translation` và cung cấp callback `window.getTranslationAccessToken` để trả về access token của phiên Supabase hiện tại. Website này đã cấu hình callback. Nút **← Về trang 1 / Sửa văn bản** quay lại bước nhập/tải bài. Với ứng dụng khác, ví dụ:
 
 ```js
 window.getTranslationAccessToken = async () => {
