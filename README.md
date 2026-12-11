@@ -36,7 +36,7 @@ Tab **Tập dịch văn bản** cho phép chọn chiều Anh → Việt hoặc V
 
 Tính khả dụng, quota và chi phí của Gemini phụ thuộc model và tài khoản Google AI Studio; xem [giá Gemini API](https://ai.google.dev/gemini-api/docs/pricing). API chấm bài yêu cầu đăng nhập bằng tài khoản trong **Settings → Đồng bộ đa thiết bị**. Endpoint kiểm tra phiên Supabase trước khi gọi Gemini; API key Gemini chỉ được đọc ở server.
 
-Hai API Gemini được cấu hình thời lượng tối đa 60 giây; yêu cầu Gemini tự dừng sau 45 giây để trả thông báo timeout thay vì để function bị Vercel ngắt đột ngột. Nếu tiếp tục gặp lỗi kết nối, kiểm tra **Vercel → Deployments → Function Logs** để xem nguyên nhân mạng cụ thể.
+Hai API Gemini được cấu hình thời lượng tối đa 60 giây; yêu cầu Gemini tự dừng sau 45 giây để trả thông báo timeout thay vì để function bị Vercel ngắt đột ngột. API chấm bài tự thử lại một lần khi Gemini trả `503 UNAVAILABLE`. Nếu lỗi vẫn tiếp tục, kiểm tra **Vercel → Deployments → Function Logs** để xem nguyên nhân.
 
 Nếu API báo thiếu `GEMINI_API_KEY`, kiểm tra biến này đã được gán cho môi trường **Production** trong đúng Vercel project chưa, sau đó redeploy. Vercel chỉ đưa biến môi trường vào deployment mới.
 

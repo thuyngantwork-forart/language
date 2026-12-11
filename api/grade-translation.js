@@ -40,10 +40,11 @@ function validateResult(result, requestedIndices) {
   return result.tip === undefined || typeof result.tip === 'string';
 }
 
-function geminiFailureMessage(status) {
+function geminiFailureMessage(status, providerStatus) {
   if (status === 400 || status === 404) return `Gemini từ chối model hoặc yêu cầu (HTTP ${status}). Kiểm tra GEMINI_MODEL và cấu hình API trên Vercel.`;
   if (status === 401 || status === 403) return 'Gemini từ chối API key hoặc key chưa được cấp quyền. Kiểm tra GEMINI_API_KEY trong Vercel.';
   if (status === 429) return 'Gemini đang vượt hạn mức hoặc số lượt gọi. Kiểm tra quota/billing của Google AI Studio rồi thử lại.';
+  if (status === 503 && providerStatus === 'UNAVAILABLE') return 'Gemini đang tạm thời không khả dụng (503 UNAVAILABLE). Hệ thống đã thử lại một lần; hãy chờ một chút rồi thử lại.';
   if (status >= 500) return 'Gemini đang gặp sự cố tạm thời. Vui lòng thử lại sau.';
   return `Gemini không xử lý được yêu cầu (HTTP ${status}).`;
 }
@@ -121,9 +122,12 @@ Trả về duy nhất JSON theo cấu trúc:
 Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25, completeness 0-10. Mỗi đoạn đầu vào phải có đúng một mục kết quả giữ nguyên i. Chỉ đưa lỗi cụ thể, không bịa chi tiết; vocab tối đa 8 mục.`;
 
   let upstream;
+  let providerStatus = '';
+  let retriedUnavailable = false;
   try {
     const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-    upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const options = {
       method: 'POST',
       headers: {
         'x-goog-api-key': apiKey,
@@ -134,8 +138,22 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
         contents: [{ role: 'user', parts: [{ text: JSON.stringify({ segments }) }] }],
         generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 },
       }),
-      signal: AbortSignal.timeout(45000),
-    });
+    };
+    const deadline = Date.now() + 45000;
+    upstream = await fetch(url, { ...options, signal: AbortSignal.timeout(deadline - Date.now()) });
+    if (upstream.status === 503) {
+      try {
+        providerStatus = (await upstream.json()).error?.status || '';
+      } catch (error) {
+        console.error('Could not parse first Gemini grading error response:', error.message);
+      }
+      const remaining = deadline - Date.now();
+      if (providerStatus === 'UNAVAILABLE' && remaining > 1000) {
+        await new Promise(resolve => setTimeout(resolve, 750));
+        retriedUnavailable = true;
+        upstream = await fetch(url, { ...options, signal: AbortSignal.timeout(deadline - Date.now()) });
+      }
+    }
   } catch (error) {
     const code = error.cause?.code || error.code || '';
     console.error('Gemini translation grading request failed:', error.name || 'network error', code, error.message);
@@ -146,14 +164,16 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
   }
 
   if (!upstream.ok) {
-    let providerStatus = '';
-    try {
-      providerStatus = (await upstream.json()).error?.status || '';
-    } catch (error) {
-      console.error('Could not parse Gemini grading error response:', error.message);
+    if (!upstream.bodyUsed) {
+      try {
+        providerStatus = (await upstream.json()).error?.status || providerStatus;
+      } catch (error) {
+        console.error('Could not parse Gemini grading error response:', error.message);
+      }
     }
-    console.error('Gemini translation grading returned status:', upstream.status, providerStatus);
-    return send(res, 502, { error: geminiFailureMessage(upstream.status) });
+    console.error('Gemini translation grading returned status:', upstream.status, providerStatus, retriedUnavailable ? 'after retry' : '');
+    const status = upstream.status === 503 ? 503 : 502;
+    return send(res, status, { error: geminiFailureMessage(upstream.status, providerStatus) });
   }
 
   let result;
