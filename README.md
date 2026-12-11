@@ -55,4 +55,4 @@ Sau đó:
 3. Mở ứng dụng, vào **Settings → Đồng bộ đa thiết bị**, tạo tài khoản hoặc đăng nhập. Nếu bật xác nhận email, hãy xác nhận trước khi đăng nhập.
 4. Trên thiết bị khác, chỉ cần mở ứng dụng và đăng nhập cùng tài khoản.
 
-Khi kết nối tài khoản lần đầu, nếu thiết bị đã có dữ liệu trên cloud thì dữ liệu cloud được tải xuống; dữ liệu cũ trên thiết bị được giữ làm bản sao lưu cục bộ. Nếu hai thiết bị sửa dữ liệu đồng thời, ứng dụng sẽ yêu cầu chọn phiên bản cần giữ để tránh ghi đè âm thầm. Vẫn nên xuất JSON định kỳ để có bản sao lưu độc lập.
+Khi kết nối tài khoản lần đầu, nếu thiết bị đã có dữ liệu trên cloud thì dữ liệu cloud được tải xuống; dữ liệu cũ trên thiết bị được giữ làm bản sao lưu cục bộ. Khi đăng xuất, dữ liệu tài khoản được giữ trong bản sao lưu cục bộ nhưng xóa khỏi màn hình để không lộ cho người dùng tiếp theo trên cùng thiết bị. Nếu hai thiết bị sửa dữ liệu đồng thời, ứng dụng sẽ yêu cầu chọn phiên bản cần giữ để tránh ghi đè âm thầm. Vẫn nên xuất JSON định kỳ để có bản sao lưu độc lập.

@@ -125,6 +125,9 @@ function save(){
  cloudSaveTimer=setTimeout(()=>pushCloudState(snapshot),700);
 }
 function readCloudConfig(){return SUPABASE_CONFIG}
+function hasUserData(value=state){
+ return ['vocabulary','learningEntries','resources','reviews','plans','todos','weeklyTasks','dailyTasks'].some(key=>Array.isArray(value?.[key])&&value[key].length>0)||stateFingerprint(value)!==stateFingerprint(empty);
+}
 function stateFingerprint(value=state){
  const normalized=JSON.parse(JSON.stringify(value));
  const sortKeys=value=>{
@@ -171,11 +174,18 @@ function applyCloudPayload(payload){
  finally{cloudApplyingState=false}
 }
 async function signOutCloud(){
- clearTimeout(cloudSaveTimer);
+ if(cloudSaveTimer){
+  clearTimeout(cloudSaveTimer);cloudSaveTimer=null;
+  if(cloudUser&&cloudSyncReady&&!cloudConflictPayload)await pushCloudState(JSON.stringify(state));
+ }
  if(supabaseClient){const {error}=await supabaseClient.auth.signOut();if(error)throw error}
+ const signedOutUser=cloudUser;
+ if(signedOutUser)localStorage.setItem(`${CLOUD_BACKUP_PREFIX}${signedOutUser.id}`,JSON.stringify(state));
  if(cloudChannel&&supabaseClient)await supabaseClient.removeChannel(cloudChannel);
  cloudChannel=null;cloudConflictPayload=null;cloudUser=null;cloudSyncReady=false;cloudLastSyncedState='';
- cloudStatus='Đã đăng xuất. Dữ liệu hiện tại vẫn được lưu trên thiết bị này.';
+ localStorage.removeItem('languageJourneyV2');
+ state=load();vocabularyView=state.profile.vocabularyView||'cards';
+ cloudStatus='Đã đăng xuất. Dữ liệu tài khoản đã được lưu thành bản sao lưu cục bộ.';
  render();
 }
 async function loadCloudState(){
@@ -189,10 +199,11 @@ async function loadCloudState(){
  }
  if(!data.payload||!Array.isArray(data.payload.languages)||!Array.isArray(data.payload.vocabulary)||!Array.isArray(data.payload.learningEntries))throw Error('Dữ liệu cloud không đúng định dạng; dữ liệu trên thiết bị chưa bị thay đổi.');
  const local=localStorage.getItem('languageJourneyV2');
- if(local&&local!==JSON.stringify(data.payload))localStorage.setItem(`${CLOUD_BACKUP_PREFIX}${cloudUser.id}`,local);
+ const localHasData=hasUserData();
+ if(local&&local!==JSON.stringify(data.payload)&&localHasData)localStorage.setItem(`${CLOUD_BACKUP_PREFIX}${cloudUser.id}`,local);
  applyCloudPayload(data.payload);
  cloudSyncReady=true;cloudLastSyncedState=stateFingerprint();
- cloudStatus=local&&local!==JSON.stringify(data.payload)?'Đã tải dữ liệu cloud; bản trên thiết bị được giữ làm sao lưu cục bộ.':'Đã đồng bộ dữ liệu cloud.';
+ cloudStatus=local&&local!==JSON.stringify(data.payload)&&localHasData?'Đã tải dữ liệu cloud; bản trên thiết bị được giữ làm sao lưu cục bộ.':'Đã đồng bộ dữ liệu cloud.';
  startCloudRealtime();updateCloudStatus();
 }
 async function writeCloudState(snapshot){
