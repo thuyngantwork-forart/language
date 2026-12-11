@@ -47,7 +47,9 @@ module.exports = async function gradeTranslation(req, res) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return send(res, 503, { error: 'Dịch vụ chấm AI chưa được cấu hình.' });
+  if (!apiKey) {
+    return send(res, 503, { error: 'Deployment chưa nhận GEMINI_API_KEY. Kiểm tra Environment Variables cho Production rồi redeploy Vercel.' });
+  }
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;

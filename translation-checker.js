@@ -1,8 +1,6 @@
 (() => {
   const MAX_CHARS = 50000;
   const MAX_SEGMENTS = 200;
-  const MAX_REQUEST_CHARS = 4000;
-  const MAX_REQUEST_SEGMENTS = 40;
   const MAX_SEGMENT_CHARS = 1800;
   const CRITERIA = {
     accuracy: ['Chính xác nghĩa', 30],
@@ -12,7 +10,7 @@
     completeness: ['Đầy đủ', 10],
   };
   const GENRES = ['Báo chí', 'Học thuật / kỹ thuật', 'Kinh doanh', 'Văn chương', 'Đời thường'];
-  const draft = { source: '', sourceExpanded: false, mode: 'p', genre: 'Đời thường', segments: [], stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
+  const draft = { source: '', sourceExpanded: false, mode: 'p', genre: 'Đời thường', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -78,7 +76,12 @@
     handleInput(event) {
       if (event.target.id === 'source') draft.source = event.target.value;
       if (event.target.matches('[data-translation]')) {
-        draft.segments[Number(event.target.dataset.translation)].vi = event.target.value;
+        const index = Number(event.target.dataset.translation);
+        const segment = draft.segments[index];
+        if (segment && segment.vi !== event.target.value) {
+          segment.vi = event.target.value;
+          draft.segmentResults[index] = null;
+        }
       }
     }
 
@@ -109,19 +112,36 @@
       if (!button || draft.busy) return;
       const action = button.dataset.action;
       if (action === 'split') this.splitSource();
+      if (action === 'resume') {
+        draft.stage = 'translate';
+        this.render();
+      }
       if (action === 'back') {
         draft.stage = 'source';
         draft.error = '';
         this.render();
       }
       if (action === 'grade') await this.grade();
+      if (action === 'previous') {
+        draft.currentIndex = Math.max(0, draft.currentIndex - 1);
+        draft.error = '';
+        this.render();
+      }
+      if (action === 'next') {
+        draft.currentIndex = Math.min(draft.segments.length - 1, draft.currentIndex + 1);
+        draft.error = '';
+        this.render();
+      }
+      if (action === 'finish') this.finish();
+      if (action === 'add-vocab') this.addVocab(button);
       if (action === 'edit') {
         draft.stage = 'translate';
         draft.result = null;
+        draft.currentIndex = 0;
         this.render();
       }
       if (action === 'reset') {
-        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', genre: 'Đời thường', segments: [], stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
+        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', genre: 'Đời thường', segments: [], currentIndex: 0, segmentResults: [], addedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
         this.render();
       }
       if (action === 'toggle-source-size') {
@@ -147,6 +167,9 @@
         else {
           draft.segments = parts.map(en => ({ en, vi: '' }));
           draft.stage = 'translate';
+          draft.currentIndex = 0;
+          draft.segmentResults = Array(parts.length).fill(null);
+          draft.addedVocab = {};
           draft.result = null;
           draft.notice = '';
         }
@@ -156,70 +179,41 @@
 
     async grade() {
       draft.error = '';
-      const translated = draft.segments
-        .map((segment, i) => ({ i, en: segment.en, vi: segment.vi.trim() }))
-        .filter(segment => segment.vi);
-      if (!translated.length) {
-        draft.error = 'Bạn chưa dịch đoạn nào.';
+      const segment = draft.segments[draft.currentIndex];
+      const translation = segment?.vi.trim();
+      if (!segment || !translation) {
+        draft.error = 'Hãy dịch đoạn đang hiển thị trước khi chấm.';
         this.render();
         return;
       }
-      const batches = [];
-      let batch = [];
-      let sourceChars = 0;
-      let translationChars = 0;
-      for (const segment of translated) {
-        if (segment.en.length > MAX_REQUEST_CHARS || segment.vi.length > MAX_REQUEST_CHARS) {
-          draft.error = `Đoạn ${segment.i + 1} vượt quá ${MAX_REQUEST_CHARS} ký tự. Hãy rút ngắn đoạn dịch này.`;
-          this.render();
-          return;
-        }
-        if (batch.length && (batch.length >= MAX_REQUEST_SEGMENTS
-          || sourceChars + segment.en.length > MAX_REQUEST_CHARS
-          || translationChars + segment.vi.length > MAX_REQUEST_CHARS)) {
-          batches.push(batch);
-          batch = [];
-          sourceChars = 0;
-          translationChars = 0;
-        }
-        batch.push(segment);
-        sourceChars += segment.en.length;
-        translationChars += segment.vi.length;
+      if (segment.en.length > MAX_CHARS || translation.length > MAX_CHARS) {
+        draft.error = `Đoạn đang dịch vượt quá ${MAX_CHARS.toLocaleString('vi-VN')} ký tự.`;
+        this.render();
+        return;
       }
-      if (batch.length) batches.push(batch);
 
       draft.busy = true;
       draft.notice = '';
-      const results = [];
+      draft.progress = `Đang chấm đoạn ${draft.currentIndex + 1}/${draft.segments.length}...`;
       try {
         if (typeof window.getTranslationAccessToken !== 'function') {
           throw new Error('Trang web chưa cấu hình xác thực Supabase cho tính năng này.');
         }
         const accessToken = await window.getTranslationAccessToken();
         if (!accessToken) throw new Error('Hãy đăng nhập trong phần Settings trước khi chấm bài.');
-        for (let i = 0; i < batches.length; i++) {
-          draft.progress = `Đang chấm nhóm ${i + 1}/${batches.length}...`;
-          this.render();
-          const response = await fetch(this.getAttribute('data-api-url') || '/api/grade-translation', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-            body: JSON.stringify({ genre: draft.genre, segments: batches[i] }),
-          });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error || 'Không thể chấm bài.');
-          results.push(result);
-        }
-        const scores = Object.fromEntries(Object.keys(CRITERIA).map(key => [
-          key,
-          Math.round(results.reduce((sum, result, i) => sum + Number(result.scores[key] || 0) * batches[i].length, 0) / translated.length),
-        ]));
-        draft.result = {
-          scores,
-          summary: results.map(result => result.summary).filter(Boolean).join(' '),
-          segments: results.flatMap(result => result.segments || []).sort((a, b) => a.i - b.i),
-          vocab: results.flatMap(result => result.vocab || []).slice(0, 40),
-          tip: [...new Set(results.map(result => result.tip).filter(Boolean))].join(' '),
-        };
+        this.render();
+        const response = await fetch(this.getAttribute('data-api-url') || '/api/grade-translation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({
+            genre: draft.genre,
+            segments: [{ i: draft.currentIndex, en: segment.en, vi: translation }],
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Không thể chấm bài.');
+        draft.segmentResults[draft.currentIndex] = result;
+        draft.notice = `Đã chấm đoạn ${draft.currentIndex + 1}/${draft.segments.length}. Xem góp ý bên dưới rồi chuyển tiếp.`;
       } catch (error) {
         draft.error = `Không chấm được: ${error.message || 'lỗi mạng'}`;
       } finally {
@@ -227,6 +221,58 @@
         draft.progress = '';
         this.render();
       }
+    }
+
+    finish() {
+      const results = draft.segmentResults;
+      const missing = results.filter(result => !result).length;
+      if (missing) {
+        draft.error = `Còn ${missing} đoạn chưa chấm. Hãy chấm hết các đoạn trước khi xem tổng kết.`;
+        this.render();
+        return;
+      }
+      const scores = Object.fromEntries(Object.keys(CRITERIA).map(key => [
+        key,
+        Math.round(results.reduce((sum, result) => sum + Number(result.scores[key] || 0), 0) / results.length),
+      ]));
+      draft.result = {
+        scores,
+        summary: `Đã chấm đủ ${results.length} đoạn.`,
+        segments: results.flatMap(result => result.segments || []).sort((a, b) => a.i - b.i),
+        vocab: results.flatMap(result => result.vocab || []).slice(0, 40),
+        tip: [...new Set(results.map(result => result.tip).filter(Boolean))].slice(0, 5).join(' '),
+      };
+      draft.stage = 'results';
+      draft.error = '';
+      this.render();
+    }
+
+    addVocab(button) {
+      const source = button.dataset.vocabScope === 'summary'
+        ? draft.result?.vocab
+        : draft.segmentResults[draft.currentIndex]?.vocab;
+      const word = source?.[Number(button.dataset.vocabIndex)];
+      const key = String(word?.word || '').trim().toLowerCase();
+      if (!key) {
+        draft.error = 'Không tìm thấy từ cần thêm.';
+        this.render();
+        return;
+      }
+      if (draft.addedVocab[key]) return;
+      if (typeof window.addTranslationVocabularyWord !== 'function') {
+        draft.error = 'Trang web chưa kết nối chức năng Vocabulary.';
+        this.render();
+        return;
+      }
+      try {
+        const result = window.addTranslationVocabularyWord(word);
+        draft.addedVocab[key] = result.status;
+        draft.notice = result.message;
+        draft.error = '';
+      } catch (error) {
+        draft.error = error.message || 'Không thêm được từ vào Vocabulary.';
+      }
+      this.render();
     }
 
     revisedText() {
@@ -287,30 +333,41 @@
     content() {
       if (draft.result) return this.resultMarkup();
       if (draft.stage === 'translate') {
-        const translatedCount = draft.segments.filter(segment => segment.vi.trim()).length;
-        return `<section class="card"><h2>2. Dịch từng đoạn</h2><p class="muted">${translatedCount}/${draft.segments.length} đoạn đã dịch · Bản gốc và ô dịch hiển thị song song.</p>
-          ${draft.segments.map((segment, i) => `<div class="grid"><div class="source"><strong>Đoạn ${i + 1}</strong><div>${escapeHtml(segment.en)}</div></div><textarea data-translation="${i}" aria-label="Bản dịch đoạn ${i + 1}" placeholder="Bản dịch tiếng Việt" ${draft.busy ? 'disabled' : ''}>${escapeHtml(segment.vi)}</textarea></div>`).join('')}
-          <div class="row"><button data-action="grade" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'Đang chấm...' : 'Chấm và sửa bằng Gemini'}</button><button class="secondary" data-action="back" ${draft.busy ? 'disabled' : ''}>← Về trang 1 / Sửa văn bản</button></div>
-          <p class="muted">${escapeHtml(draft.progress || (draft.busy ? 'Đang gửi các nhóm đoạn đến Gemini.' : 'Chỉ các đoạn đã dịch mới được gửi đi.'))}</p></section>`;
+        const index = draft.currentIndex;
+        const segment = draft.segments[index];
+        const feedback = draft.segmentResults[index];
+        const gradedCount = draft.segmentResults.filter(Boolean).length;
+        return `<section class="card"><h2>2. Dịch từng đoạn</h2><p class="muted">${index + 1}/${draft.segments.length} · Đã chấm ${gradedCount}/${draft.segments.length} đoạn</p>
+          <div class="grid"><div class="source"><strong>Nguyên bản · Đoạn ${index + 1}</strong><div>${escapeHtml(segment.en)}</div></div>
+          <textarea data-translation="${index}" aria-label="Bản dịch đoạn ${index + 1}" placeholder="Bản dịch tiếng Việt" ${draft.busy ? 'disabled' : ''}>${escapeHtml(segment.vi)}</textarea></div>
+          <div class="row"><button class="secondary" data-action="previous" ${index === 0 || draft.busy ? 'disabled' : ''}>← Đoạn trước</button>
+          <button data-action="grade" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'Đang chấm...' : feedback ? 'Chấm lại đoạn này' : 'Chấm đoạn này'}</button>
+          ${index < draft.segments.length - 1 ? `<button class="secondary" data-action="next" ${draft.busy ? 'disabled' : ''}>Đoạn tiếp theo →</button>` : `<button class="secondary" data-action="finish" ${draft.busy ? 'disabled' : ''}>Xem tổng kết</button>`}
+          <button class="secondary" data-action="back" ${draft.busy ? 'disabled' : ''}>Về trang 1</button></div>
+          ${draft.progress ? `<p class="muted">${escapeHtml(draft.progress)}</p>` : ''}
+          ${feedback ? this.currentFeedbackMarkup(feedback) : ''}</section>`;
       }
       return `<section class="card"><h2>1. Tải lên hoặc dán bài tiếng Anh</h2><p class="muted">Hỗ trợ .txt, .md, .docx hoặc dán trực tiếp. Tối đa ${MAX_CHARS.toLocaleString('vi-VN')} ký tự và ${MAX_SEGMENTS} đoạn sau khi tự tách.</p>
         <input id="sourceFile" type="file" accept=".txt,.md,.docx">
         <textarea id="source" class="source-input ${draft.sourceExpanded ? 'expanded' : ''}" placeholder="...hoặc dán bài báo / văn bản tiếng Anh dài vào đây">${escapeHtml(draft.source)}</textarea>
         <div class="row"><select id="splitMode" aria-label="Cách tách văn bản"><option value="p" ${draft.mode === 'p' ? 'selected' : ''}>Tách theo đoạn</option><option value="s" ${draft.mode === 's' ? 'selected' : ''}>Tách theo câu</option></select>
         <select id="genre" aria-label="Thể loại văn bản">${GENRES.map(genre => `<option ${draft.genre === genre ? 'selected' : ''}>${escapeHtml(genre)}</option>`).join('')}</select>
-        <button class="secondary" data-action="toggle-source-size">${draft.sourceExpanded ? 'Thu gọn ô nhập' : 'Mở rộng ô nhập'}</button><button data-action="split">Tách đoạn và bắt đầu dịch</button></div></section>`;
+        <button class="secondary" data-action="toggle-source-size">${draft.sourceExpanded ? 'Thu gọn ô nhập' : 'Mở rộng ô nhập'}</button><button data-action="split">Tách đoạn và bắt đầu dịch</button>
+        ${draft.segments.length ? '<button class="secondary" data-action="resume">Quay lại bản dịch đang làm</button>' : ''}</div></section>`;
     }
 
-    resultMarkup() {
-      const result = draft.result;
-      const scores = result.scores || {};
-      let total = 0;
-      const scoreMarkup = Object.entries(CRITERIA).map(([key, [label, max]]) => {
-        const value = Math.max(0, Math.min(max, Math.round(Number(scores[key]) || 0)));
-        total += value;
-        return `<div><div>${label}: ${value}/${max}</div><div class="bar"><i style="width:${value / max * 100}%"></i></div></div>`;
-      }).join('');
-      const segmentMarkup = (result.segments || []).map(item => {
+    currentFeedbackMarkup(result) {
+      const score = Object.entries(CRITERIA).reduce((sum, [key, [, max]]) => {
+        return sum + Math.max(0, Math.min(max, Math.round(Number(result.scores?.[key]) || 0)));
+      }, 0);
+      return `<div><h3>Kết quả đoạn ${draft.currentIndex + 1} · ${score}/100</h3>
+        <p>${escapeHtml(result.summary)}</p>${this.segmentMarkup(result.segments || [])}
+        ${result.vocab?.length ? `<h3>Từ mới trong đoạn</h3>${this.vocabMarkup(result.vocab, 'current')}` : ''}
+        ${result.tip ? `<p class="muted">Luyện thêm: ${escapeHtml(result.tip)}</p>` : ''}</div>`;
+    }
+
+    segmentMarkup(items) {
+      return items.map(item => {
         const index = Number(item.i);
         const source = draft.segments[index];
         if (!source) return '';
@@ -325,18 +382,40 @@
           <div class="muted">Bản dịch của bạn: ${escapeHtml(source.vi)}</div>${issues}${item.better ? `<p style="margin:8px 0 0"><strong>Gợi ý:</strong> ${escapeHtml(item.better)}</p>` : ''}
           ${item.revised ? `<div class="revision"><strong>Bản chỉnh sửa gợi ý:</strong><div>${escapeHtml(item.revised)}</div></div>` : ''}</div>`;
       }).join('');
-      const vocab = (result.vocab || []).map(word => {
+    }
+
+    vocabMarkup(words, scope) {
+      const rows = words.map((word, index) => {
         const verdict = ['ok', 'improve', 'wrong'].includes(word.verdict) ? word.verdict : 'improve';
         const label = { ok: 'Đúng', improve: 'Nên chỉnh', wrong: 'Sai nghĩa' }[verdict];
+        const key = String(word.word || '').trim().toLowerCase();
+        const addedStatus = draft.addedVocab[key];
         const slug = encodeURIComponent(String(word.word || '').toLowerCase().trim().replace(/\s+/g, '-'));
+        const addButton = typeof window.addTranslationVocabularyWord === 'function'
+          ? `<button class="secondary" data-action="add-vocab" data-vocab-scope="${scope}" data-vocab-index="${index}" ${addedStatus ? 'disabled' : ''}>${addedStatus === 'added' ? 'Đã thêm' : addedStatus === 'existing' ? 'Đã có trong Vocabulary' : '+ Thêm từ mới'}</button>`
+          : '';
         return `<tr><td><strong>${escapeHtml(word.word)}</strong><div class="muted">${escapeHtml([word.pos, word.cefr].filter(Boolean).join(' · '))}</div></td>
           <td>${escapeHtml(word.sense)}</td><td>${escapeHtml(word.rendering)}</td><td><span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div></td>
-          <td><a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener noreferrer">Cambridge</a> · <a href="https://www.ldoceonline.com/dictionary/${slug}" target="_blank" rel="noopener noreferrer">Longman</a></td></tr>`;
+          <td><a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener noreferrer">Cambridge</a> · <a href="https://www.ldoceonline.com/dictionary/${slug}" target="_blank" rel="noopener noreferrer">Longman</a></td><td>${addButton}</td></tr>`;
       }).join('');
+      return `<div class="table-wrap"><table><thead><tr><th>Từ</th><th>Nghĩa trong ngữ cảnh</th><th>Bản dịch</th><th>Đánh giá</th><th>Tra cứu</th><th>Vocabulary</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+
+    resultMarkup() {
+      const result = draft.result;
+      const scores = result.scores || {};
+      let total = 0;
+      const scoreMarkup = Object.entries(CRITERIA).map(([key, [label, max]]) => {
+        const value = Math.max(0, Math.min(max, Math.round(Number(scores[key]) || 0)));
+        total += value;
+        return `<div><div>${label}: ${value}/${max}</div><div class="bar"><i style="width:${value / max * 100}%"></i></div></div>`;
+      }).join('');
+      const segmentMarkup = this.segmentMarkup(result.segments || []);
+      const vocab = result.vocab?.length ? this.vocabMarkup(result.vocab, 'summary') : '';
       return `<section class="card"><h2>3. Kết quả</h2><div class="result-head"><div><div class="big">${total}</div><div class="muted">/ 100</div></div><p>${escapeHtml(result.summary)}</p></div>
         <div class="row"><button data-action="copy-revision">Sao chép toàn bộ bản gợi ý</button><button class="secondary" data-action="download-revision">Tải bản gợi ý .txt</button></div>
         <div class="score">${scoreMarkup}</div><h3>Nhận xét từng đoạn</h3>${segmentMarkup || '<p class="muted">Không có nhận xét theo đoạn.</p>'}
-        ${vocab ? `<h3>Từ vựng đối chiếu</h3><p class="muted">AI nhận xét theo cách dùng, không tra trực tiếp từ điển. Hãy kiểm chứng qua liên kết.</p><div class="table-wrap"><table><thead><tr><th>Từ</th><th>Nghĩa trong ngữ cảnh</th><th>Bản dịch</th><th>Đánh giá</th><th>Tra cứu</th></tr></thead><tbody>${vocab}</tbody></table></div>` : ''}
+        ${vocab ? `<h3>Từ vựng đối chiếu</h3><p class="muted">AI nhận xét theo cách dùng, không tra trực tiếp từ điển. Hãy kiểm chứng qua liên kết.</p>${vocab}` : ''}
         ${result.tip ? `<p><strong>Gợi ý luyện tập:</strong> ${escapeHtml(result.tip)}</p>` : ''}
         <div class="row"><button class="secondary" data-action="edit">Sửa và chấm lại</button><button class="secondary" data-action="reset">Bắt đầu văn bản mới</button></div>
         <p class="muted">Điểm số là phản hồi tham khảo do AI tạo, không thay thế đánh giá của giáo viên.</p></section>`;

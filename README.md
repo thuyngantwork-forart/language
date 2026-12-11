@@ -19,7 +19,7 @@ Mở `http://localhost:4173`.
 
 ## Tập dịch văn bản Anh → Việt
 
-Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` hoặc dán nguyên bản tiếng Anh dài, mở rộng ô nhập, tách theo đoạn/câu và dịch trong hai cột song song. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ, các bản dịch được gửi đến Gemini theo từng nhóm. Kết quả có điểm, nhận xét, bản chỉnh sửa đề xuất cho từng đoạn và nút sao chép/tải toàn bộ bản gợi ý. Chỉ các đoạn đã dịch được gửi đi; điểm số là phản hồi tham khảo.
+Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` hoặc dán nguyên bản tiếng Anh dài, mở rộng ô nhập và tách theo đoạn/câu. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ. Màn dịch chỉ hiện một đoạn tại một thời điểm, nguyên bản và ô dịch đặt song song; sau khi chấm, xem bản chỉnh sửa rồi bấm sang đoạn tiếp theo. Kết quả cuối có thể sao chép/tải `.txt`. Từ vựng Gemini gợi ý có nút thêm trực tiếp vào **Vocabulary**. Điểm số là phản hồi tham khảo.
 
 ### Cấu hình Gemini trên Vercel
 
@@ -31,10 +31,12 @@ Tab **Tập dịch văn bản** cho phép tải lên `.txt`, `.md`, `.docx` ho�
    - `GEMINI_MODEL` (không bắt buộc): mặc định `gemini-3.8-flash`.
 3. Chọn môi trường cần dùng (Production, Preview hoặc Development) và lưu.
 4. Vào **Deployments**, redeploy ứng dụng để nạp các biến mới.
-5. Đăng nhập website, mở tab **Tập dịch văn bản**, tải/dán văn bản, bấm **Tách đoạn và bắt đầu dịch**, rồi nhập bản dịch ở cột bên phải.
-6. Bấm **Chấm và sửa bằng Gemini**. Với văn bản dài, trang tự chia yêu cầu thành các nhóm và hiển thị tiến độ; kết quả cho phép sao chép hoặc tải bản dịch gợi ý `.txt`.
+5. Đăng nhập website, mở tab **Tập dịch văn bản**, tải/dán văn bản, bấm **Tách đoạn và bắt đầu dịch**.
+6. Dịch đoạn đang hiển thị, bấm **Chấm đoạn này**, xem góp ý/bản chỉnh sửa, rồi bấm **Đoạn tiếp theo**. Từ mới gợi ý có thể thêm vào Vocabulary; sau đoạn cuối, mở tổng kết để sao chép hoặc tải bản gợi ý `.txt`.
 
 Tính khả dụng, quota và chi phí của Gemini phụ thuộc model và tài khoản Google AI Studio; xem [giá Gemini API](https://ai.google.dev/gemini-api/docs/pricing). API chấm bài yêu cầu đăng nhập bằng tài khoản trong **Settings → Đồng bộ đa thiết bị**. Endpoint kiểm tra phiên Supabase trước khi gọi Gemini; API key Gemini chỉ được đọc ở server.
+
+Nếu API báo thiếu `GEMINI_API_KEY`, kiểm tra biến này đã được gán cho môi trường **Production** trong đúng Vercel project chưa, sau đó redeploy. Vercel chỉ đưa biến môi trường vào deployment mới.
 
 ### Nhúng vào trang HTML khác
 
@@ -50,7 +52,7 @@ Tab trên website này đã được tích hợp sẵn. Để thêm component v�
 <translation-checker></translation-checker>
 ```
 
-Trang đó cần được phục vụ cùng origin với `/api/grade-translation` và cung cấp callback `window.getTranslationAccessToken` để trả về access token của phiên Supabase hiện tại. Website này đã cấu hình callback. Nút **← Về trang 1 / Sửa văn bản** quay lại bước nhập/tải bài. Với ứng dụng khác, ví dụ:
+Trang đó cần được phục vụ cùng origin với `/api/grade-translation` và cung cấp callback `window.getTranslationAccessToken` để trả về access token của phiên Supabase hiện tại, cùng callback `window.addTranslationVocabularyWord` nếu muốn lưu từ mới vào Vocabulary. Website này đã cấu hình cả hai callback. Nút **Về trang 1** quay lại bước nhập/tải bài; có thể bấm **Quay lại bản dịch đang làm** để tiếp tục. Với ứng dụng khác, ví dụ:
 
 ```js
 window.getTranslationAccessToken = async () => {

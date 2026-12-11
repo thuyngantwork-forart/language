@@ -182,6 +182,18 @@ window.getTranslationAccessToken=async function(){
  if(error)throw Error('Không lấy được phiên đăng nhập. Hãy đăng nhập lại.');
  return data.session?.access_token||null;
 };
+window.addTranslationVocabularyWord=function(word){
+ const term=String(word?.word||'').trim();
+ if(!term)throw Error('Không tìm thấy từ cần thêm.');
+ const existing=state.vocabulary.find(item=>item.languageId==='english'&&item.term.trim().toLowerCase()===term.toLowerCase());
+ if(existing)return {status:'existing',message:`“${term}” đã có trong Vocabulary.`};
+ const partOfSpeech=String(word.pos||'').toLowerCase();
+ const type=/verb/.test(partOfSpeech)?'Verb':/adjective|adj/.test(partOfSpeech)?'Adjective':/adverb|adv/.test(partOfSpeech)?'Adverb':/noun/.test(partOfSpeech)?'Noun':/idiom|expression/.test(partOfSpeech)?'Expression':'Phrase';
+ state.vocabulary.push({id:uid(),languageId:'english',date:today(),term,type,topic:'Translation practice',status:'New',difficulty:'Medium',confidence:3,meaningEn:'',meaningVi:String(word.sense||word.rendering||''),example:'',context:String(word.note||''),mistakes:'',translation:String(word.rendering||''),source:'Translation practice',reviewDate:today(),reviewCount:0});
+ save();
+ showToast(`Đã thêm “${term}” vào Vocabulary`);
+ return {status:'added',message:`“${term}” đã được thêm vào Vocabulary.`};
+};
 function updateCloudStatus(){
  const status=$('#cloudStatus');
  if(status)status.textContent=cloudUser?`${cloudStatus} · ${cloudUser.email}`:cloudStatus;
