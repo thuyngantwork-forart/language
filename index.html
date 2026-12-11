@@ -73,6 +73,7 @@ let supabaseClient=null,cloudUser=null,cloudStatus='Đang chờ đăng nhập',c
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function formatReviewInterval(interval){if(interval===0)return 'in 10 minutes';if(interval<30)return `in ${interval} day${interval===1?'':'s'}`;return `in ~${Math.round(interval/30)} month${interval<60?'':'s'}`}
 state=load();monthView=today().slice(0,7);
 vocabularyView=state.profile.vocabularyView||'cards';
 state.weeklyTasks.forEach(task=>{if(task.deleted)return;if(!state.dailyTasks.some(x=>x.weeklyTaskId===task.id))regenerateWeeklyTask(task,task.distribution||{});applyMigratedWeeklyProgress(task)});
@@ -92,7 +93,6 @@ function load(){
    migrated.vocabulary=(raw.vocabulary||[]).map(v=>({...v,languageId:v.languageId||v.lang?.toLowerCase(),meaningEn:v.meaningEn||v.meaning||'',meaningVi:v.meaningVi||'',status:v.status||'Learning',reviewDate:v.nextReview||''}));
    migrated.learningEntries=(raw.logs||[]).map(l=>({...l,id:l.id||uid(),languageId:l.languageId||l.lang?.toLowerCase(),learningType:l.skill||'Other',resource:l.resource||'',topic:l.topic||'',whatLearned:l.learned||'',takeaways:l.note||'',timeSpent:l.minutes||0,selfAssessment:l.confidence||3}));
   }
-  function formatReviewInterval(interval){if(interval===0)return 'in 10 minutes';if(interval<30)return `in ${interval} day${interval===1?'':'s'}`;return `in ~${Math.round(interval/30)} month${interval<60?'':'s'}`}
   migrated.learningEntries=(migrated.learningEntries||[]).map(e=>({...e,timeSpent:Number(e.timeSpent??e.minutes??0),difficulty:Number(e.difficulty||3),mood:e.mood||'Neutral'}));
   const knownLanguageIds=migrated.languages.map(l=>l.id);
   migrated.vocabulary=(migrated.vocabulary||[]).map(v=>{const inferred=v.lang?.toLowerCase(),languageId=knownLanguageIds.includes(v.languageId)?v.languageId:knownLanguageIds.includes(inferred)?inferred:knownLanguageIds[0]||'english';return {...v,languageId,status:v.status||'Learning',reviewDate:v.reviewDate||v.nextReview||''}});
