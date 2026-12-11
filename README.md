@@ -17,6 +17,12 @@ Mở `http://localhost:4173`.
 3. Giữ **Framework Preset** ở `Other` và **Root Directory** là thư mục gốc.
 4. Deploy.
 
+## Học từ vựng, lịch sử và thống kê
+
+Thanh điều hướng gồm **Home**, **Learn**, **Calendar** và **Statistics**. Home đặt mục tiêu mặc định 10 từ mới và 20 lượt ôn mỗi ngày; có thể đổi mục tiêu trong Settings. Review chỉ lấy số từ trong giới hạn mục tiêu còn lại, nên từ quá hạn không bị dồn thành yêu cầu học bù trong một ngày.
+
+Trong Learn, mở phiên học để lật thẻ qua lại, xem nghĩa rồi chấm Again, Hard, Good hoặc Easy. Mỗi lượt chấm được lưu thành lịch sử riêng và cập nhật ngày ôn tiếp theo. Calendar xem theo tháng, tuần hoặc ngày; chọn ngày để xem từ mới, lượt ôn, kết quả và thời gian. Màu đỏ chỉ đánh dấu ngày bỏ lỡ đã qua kể từ khi bắt đầu theo dõi. Statistics tổng hợp dữ liệu học và ôn thực tế.
+
 ## Đồng bộ dữ liệu giữa nhiều thiết bị
 
 Ứng dụng dùng Supabase để lưu dữ liệu theo tài khoản. Project URL và publishable key được cấu hình sẵn trong frontend, vì vậy người dùng chỉ cần đăng nhập trên mỗi thiết bị. Publishable key được thiết kế để dùng công khai trong trình duyệt; RLS policies bên dưới bảo vệ dữ liệu từng tài khoản. Không bao giờ đưa `service_role` hoặc secret key vào frontend.

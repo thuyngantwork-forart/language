@@ -27,11 +27,44 @@
 .modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:20}.modal-panel{width:min(680px,100%);max-height:92vh;overflow:auto;background:var(--card);border-radius:20px;padding:18px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.review-answer{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.review-answer button{padding:10px}.loading{opacity:.65;pointer-events:none}.goal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.streak-gradient{background:linear-gradient(135deg,var(--orange-soft),var(--pink-soft));color:#8a3c3c}.insight{border-left:4px solid var(--blue);background:var(--blue-soft);padding:11px;border-radius:10px}.empty-illustration{font-size:38px;margin-bottom:6px}.toast{position:fixed;right:18px;bottom:18px;background:var(--text);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:30;box-shadow:0 10px 30px #0004}@keyframes grow{from{width:0}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:760px){.shell{padding:12px}.top{align-items:flex-start}.top .actions{max-width:54%}.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.two,.three,.todo-input,.weekly-task,.quick-task,.preview-summary,.allocation-summary,.distribution-row,.vocab-grid,.form-grid,.language-fields,.review-tracking{grid-template-columns:1fr}.filters input,.filters select{width:100%}.brand .muted{display:none}.review-answer{grid-template-columns:1fr 1fr}.heatmap{gap:3px}.heat{padding:4px}.heat strong{font-size:11px}.task-grid,.report-grid,.comparison{grid-template-columns:1fr}.chart{overflow-x:auto;grid-template-columns:repeat(31,minmax(28px,1fr))}.donut-wrap{flex-direction:column}.mini-heatmap{grid-template-columns:repeat(26,minmax(5px,1fr))}}
 @media print{body{background:#fff}.tabs,.top .actions,.filters,.btn{display:none!important}.shell{max-width:none;padding:0}.card{break-inside:avoid;box-shadow:none}.grid{display:block}.card{margin-bottom:10px}}
+.shell{padding-bottom:92px}
+.tabs{position:fixed;left:50%;bottom:0;z-index:30;width:min(100%,560px);display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));transform:translateX(-50%);overflow:visible;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;background:var(--card);box-shadow:0 -6px 24px #1f1b2d12}
+.tabs button{display:grid;justify-items:center;gap:2px;padding:6px 4px;border:0;border-top:2px solid transparent;font-size:12px}
+.tabs button.on{border-top-color:var(--primary);color:var(--primary)}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.calendar-head,.calendar-day{min-width:0;text-align:center}
+.calendar-head{padding:5px 0;color:var(--muted);font-size:12px}
+.calendar-day{min-height:78px;border:1px solid var(--line);border-radius:11px;padding:7px 3px;background:var(--bg);color:var(--text)}
+.calendar-day .day-count{display:block;margin-top:3px;font-size:10px;color:var(--muted)}
+.calendar-day.green{background:var(--green-soft);border-color:var(--green)}
+.calendar-day.yellow{background:var(--yellow-soft);border-color:var(--yellow)}
+.calendar-day.red{background:var(--red-soft);border-color:var(--red)}
+.calendar-day.gray{opacity:.62}
+.calendar-day.today{outline:2px solid var(--primary);outline-offset:1px}
+.calendar-legend{display:flex;gap:10px;flex-wrap:wrap}
+.calendar-legend span{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.calendar-dot{width:12px;height:12px;border-radius:4px;border:1px solid var(--line)}
+.calendar-week{display:grid;gap:8px}
+.calendar-weekday{display:flex;justify-content:space-between;align-items:center;padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.stats-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats-chart{display:grid;grid-auto-columns:minmax(24px,1fr);grid-auto-flow:column;align-items:end;gap:5px;height:190px;overflow-x:auto;padding:8px 2px}
+.stats-column{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+.stats-column .bars{height:145px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.stats-column i{display:block;width:min(18px,45%);min-height:2px;border-radius:5px 5px 1px 1px;background:var(--primary)}
+.stats-column i.secondary{background:var(--orange)}
+.stats-column small{white-space:nowrap}
+.flashcard-scene{perspective:1000px;margin-top:12px}
+.flashcard-inner{display:grid;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.flashcard-inner.flipped{transform:rotateY(180deg)}
+.flashcard-face{grid-area:1/1;min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flashcard-back{transform:rotateY(180deg);text-align:center}
+@media(max-width:760px){.stats-charts{grid-template-columns:1fr}.calendar-day{min-height:58px;padding:5px 2px}.calendar-day .day-count{font-size:9px}}
+@media print{.tabs{display:none!important}.shell{padding-bottom:0}}
 </style>
 </head>
 <body>
 <div class="shell">
- <header class="top"><div class="brand"><div class="brand-mark">L</div><div><h1>Language Journey</h1><div class="muted" id="greeting">One tracker · Every language · One journey</div></div></div><div class="actions"><button class="icon" id="theme" title="Đổi giao diện">◐</button><button class="btn" id="export">Xuất dữ liệu</button><button class="btn primary" id="quick">+ Ghi học</button></div></header>
+ <header class="top"><div class="brand"><div class="brand-mark">L</div><div><h1>Language Journey</h1><div class="muted" id="greeting">One tracker · Every language · One journey</div></div></div><div class="actions"><button class="icon" id="theme" title="Đổi giao diện">◐</button><button class="icon" id="appSettings" title="Settings">⚙</button><button class="btn" id="export">Xuất dữ liệu</button><button class="btn primary" id="quick">+ Ghi học</button></div></header>
  <nav class="tabs" id="tabs"></nav><main id="view"></main>
 </div>
 <script>
@@ -65,16 +98,18 @@ const CEFR_CAN_DO={
  C1:['Hiểu ngữ cảnh tinh tế','Thuyết trình trôi chảy','Viết văn bản chuyên sâu','Dùng ngôn ngữ linh hoạt'],
  C2:['Hiểu gần như người bản ngữ','Thảo luận chuyên môn','Viết chính xác theo ngữ cảnh','Tự điều chỉnh cách diễn đạt']
 };
-const TABS=[['overview','Overview'],['hub','Learning Hub'],['vocabulary','Vocabulary'],['planner','Daily Plan'],['settings','Settings']];
+const TABS=[['overview','Home','⌂'],['vocabulary','Learn','▣'],['calendar','Calendar','▦'],['statistics','Statistics','▤']];
 const empty={version:8,profile:{name:'',dailyMinutes:60,preferredTime:'Evening',studyDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],interface:'vi',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',theme:'system',streakMinimum:15,streakFreeze:2,plannedRestDays:[],autoReschedule:false,dailyNewWords:10,reviewGoal:20,reminderTimes:['08:00','20:00'],notifications:false,hideVocabularyMeaning:false,vocabularyView:'cards'},languages:DEFAULT_LANGS.map(l=>({...l,dailyMinutes:20,monthlyVocabulary:30,monthlyHours:5,skills:['Reading','Listening','Speaking','Writing','Grammar','Vocabulary'],priorityLevel:'Medium'})),preferences:{style:'Balanced',difficulty:'Adaptive',dailyPlan:true,reminders:true,weakSkillPriority:true,adaptiveTime:true},vocabulary:[],learningEntries:[],resources:[],reviews:[],plans:[],todos:[],weeklyTasks:[],dailyTasks:[],goals:{dailyMinutes:60,dailyVocabulary:5,dailySessions:1,weeklyMinutes:300,weeklyVocabulary:25,weeklySessions:5,monthlyVocabulary:100,monthlyHours:20},customFields:{},notes:{}};
-let state,tab='overview',filterLang='all',filterStatus='',filterType='',search='',monthView='',reviewFilter='all',reviewTopic='',reviewDifficulty='',previewState=null,reviewSession=null,vocabularyView='cards';
+let state,tab='overview',filterLang='all',filterStatus='',filterType='',search='',monthView='',calendarMonth='',calendarSelectedDate='',calendarMode='month',statisticsPeriod='week',reviewFilter='all',reviewTopic='',reviewDifficulty='',previewState=null,reviewSession=null,vocabularyView='cards';
 const SUPABASE_CONFIG={url:'https://hqybdbldaznleckoecuz.supabase.co',key:'sb_publishable_eb0Yv219rdMQLxk37UEIMg_Nng-Oxap'},CLOUD_BACKUP_PREFIX='languageJourneyLocalBackup:';
 let supabaseClient=null,cloudUser=null,cloudStatus='Đang chờ đăng nhập',cloudSyncReady=false,cloudApplyingState=false,cloudSaveTimer=null,cloudLastSyncedState='',cloudChannel=null,cloudConflictPayload=null;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function formatReviewInterval(interval){if(interval===0)return 'in 10 minutes';if(interval<30)return `in ${interval} day${interval===1?'':'s'}`;return `in ~${Math.round(interval/30)} month${interval<60?'':'s'}`}
-state=load();monthView=today().slice(0,7);
+state=load();monthView=today().slice(0,7);calendarMonth=monthView;calendarSelectedDate=today();
+const recordedDates=[...state.vocabulary.map(x=>x.date),...state.learningEntries.map(x=>x.date),...state.reviews.map(x=>x.date)].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
+state.profile.trackingStartedOn=state.profile.trackingStartedOn||recordedDates[0]||today();
 vocabularyView=state.profile.vocabularyView||'cards';
 state.weeklyTasks.forEach(task=>{if(task.deleted)return;if(!state.dailyTasks.some(x=>x.weeklyTaskId===task.id))regenerateWeeklyTask(task,task.distribution||{});applyMigratedWeeklyProgress(task)});
 save();
@@ -268,8 +303,9 @@ async function initializeCloudSync(){
   render();
  }catch(error){cloudSyncReady=false;cloudStatus=`Lỗi kết nối cloud: ${cloudErrorMessage(error)}`;updateCloudStatus();if(cloudUser)render();console.error('Cloud sync initialization failed:',error)}
 }
-function renderTabs(){ $('#tabs').innerHTML=TABS.map(([id,name])=>`<button class="${tab===id?'on':''}" data-tab="${id}">${name}</button>`).join('')}
-function render(){rescheduleUnfinishedTasks();const theme=state.profile.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):state.profile.theme||'light';document.documentElement.dataset.theme=theme;$('#greeting').textContent=state.profile.name?`Xin chào, ${state.profile.name} · One journey`:'One tracker · Every language · One journey';const dueCount=dueVocabulary().filter(v=>filterLang==='all'||v.languageId===filterLang).length;document.title=dueCount?`(${dueCount}) Language Journey`:'Language Journey';renderTabs();$('#view').innerHTML=(dueCount&&tab!=='vocabulary'?`<div class="review-banner"><div><strong>🔔 ${dueCount} vocabulary words need review</strong><div class="muted">Keep your spaced-repetition schedule on track.</div></div><button class="btn primary" onclick="tab='vocabulary';render();startReviewSession()">Review now</button></div>`:'')+views[tab]();bindFilters();bindReviewFilters()}
+function renderTabs(){ $('#tabs').innerHTML=TABS.map(([id,name,icon])=>`<button class="${tab===id?'on':''}" data-tab="${id}" aria-label="${name}"><span aria-hidden="true">${icon}</span><small>${name}</small></button>`).join('')}
+function navigateTo(target){tab=target;render()}
+function render(){rescheduleUnfinishedTasks();const theme=state.profile.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):state.profile.theme||'light';document.documentElement.dataset.theme=theme;$('#greeting').textContent=state.profile.name?`Xin chào, ${state.profile.name} · One journey`:'One tracker · Every language · One journey';const reviewProgress=vocabularyTodayProgress(),dueCount=reviewProgress.due;document.title=dueCount?`(${dueCount}) Language Journey`:'Language Journey';renderTabs();$('#view').innerHTML=(reviewProgress.reviewRemaining&&tab!=='vocabulary'?`<div class="review-banner"><div><strong>🔔 ${reviewProgress.reviewRemaining} vocabulary words planned for review today</strong><div class="muted">${dueCount} words are due; today's goal prevents a missed day from becoming a catch-up obligation.</div></div><button class="btn primary" onclick="tab='vocabulary';render();startReviewSession()">Review now</button></div>`:'')+views[tab]();bindFilters();bindReviewFilters()}
 function monthLogs(){return state.learningEntries.filter(x=>x.date?.startsWith(monthView)&& (filterLang==='all'||x.languageId===filterLang))}
 function startOfWeek(date=new Date()){const d=new Date(date);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
 function dateRange(days=7){const start=startOfWeek(),end=new Date(start);end.setDate(end.getDate()+days);return [dateKey(start),dateKey(end)]}
@@ -544,19 +580,16 @@ function ensureReviewSchedule(vocabulary){
 }
 function normalizeVocabularySchedules(){
  let changed=false;
- state.vocabulary.forEach(v=>{if(v.status==='New'){if(v.reviewDate){v.reviewDate='';changed=true}return}if(ensureReviewSchedule(v))changed=true});
+ state.vocabulary.forEach(v=>{if(v.status==='New'){if(v.reviewDate||v.nextReviewAt){v.reviewDate='';v.nextReviewAt='';changed=true}return}if(ensureReviewSchedule(v))changed=true});
  if(changed)save();
 }
 function dueVocabulary(){
  normalizeVocabularySchedules();
- return state.vocabulary.filter(v=>v.status!=='New'&&v.reviewDate&&v.reviewDate<=today()).sort((a,b)=>a.reviewDate.localeCompare(b.reviewDate));
+ return state.vocabulary.filter(v=>{const retryAt=Date.parse(v.nextReviewAt||'');return v.status!=='New'&&v.reviewDate&&v.reviewDate<=today()&&(!v.nextReviewAt||Number.isNaN(retryAt)||retryAt<=Date.now())}).sort((a,b)=>a.reviewDate.localeCompare(b.reviewDate));
 }
 function reviewQueueVocabulary(){
- const scope=state.vocabulary.filter(v=>filterLang==='all'||v.languageId===filterLang);
- const due=scope.filter(v=>v.status!=='New'&&v.reviewDate&&v.reviewDate<=today()).sort((a,b)=>a.reviewDate.localeCompare(b.reviewDate));
- const newToday=state.reviews.filter(r=>r.date===today()&&r.previousStatus==='New').length;
- const newWords=scope.filter(v=>v.status==='New').slice(0,Math.max(0,Number(state.profile.dailyNewWords||10)-newToday));
- return [...due,...newWords.filter(v=>!due.some(d=>d.id===v.id))];
+ const progress=vocabularyTodayProgress();
+ return dueVocabulary().slice(0,progress.reviewRemaining);
 }
 function reviewStreak(){
  let streak=0,d=new Date();
@@ -574,6 +607,87 @@ function reviewTrackingMarkup(){
  const tracking=reviewTracking();
  return `<section class="card"><div class="row" style="justify-content:space-between"><div><h2>Vocabulary Learning Tracker</h2><div class="muted">Chấm từng từ bằng Again / Hard / Good / Easy để ghi ngày ôn và cập nhật lịch SRS.</div></div><button class="btn primary" onclick="startReviewSession()">Bắt đầu ôn tập</button></div><div class="review-tracking"><div><span class="muted">Reviewed total</span><strong>${tracking.total}</strong></div><div><span class="muted">Today</span><strong>${tracking.today}/${tracking.goal}</strong></div><div><span class="muted">Remembered today</span><strong>${tracking.remembered}</strong></div><div><span class="muted">Forgotten today</span><strong>${tracking.forgotten}</strong></div><div><span class="muted">Streak</span><strong>${tracking.streak} days</strong></div></div>${bar(tracking.today,tracking.goal)}<div class="table-wrap" style="margin-top:12px"><table class="review-table"><thead><tr><th>Date</th><th>New words</th><th>Reviewed</th><th>Remembered</th><th>Forgotten</th><th>Success</th></tr></thead><tbody>${tracking.rows.map(row=>`<tr><td>${esc(row.label)}</td><td>${row.newWords}</td><td>${row.total}</td><td>${row.remembered}</td><td>${row.forgotten}</td><td>${row.progress}%</td></tr>`).join('')}</tbody></table></div></section>`;
 }
+function dayLearningStats(date){
+ const reviews=state.reviews.filter(review=>review.date===date),newWords=reviews.filter(review=>review.previousStatus==='New'),reviewed=reviews.filter(review=>review.previousStatus!=='New');
+ const entries=state.learningEntries.filter(entry=>entry.date===date),ids=new Set([...newWords,...reviewed].map(review=>review.vocabularyId));
+ const minutes=entries.reduce((sum,entry)=>sum+Number(entry.timeSpent||0),0)+reviews.reduce((sum,review)=>sum+Number(review.timeSpentSeconds||0)/60,0);
+ const newGoal=Math.max(0,Number(state.profile.dailyNewWords??10)),reviewGoal=Math.max(0,Number(state.profile.reviewGoal??20));
+ const completed=Math.min(newWords.length,newGoal)+Math.min(reviewed.length,reviewGoal),target=newGoal+reviewGoal;
+ return {date,reviews,newWords,reviewed,entries,minutes,uniqueWords:ids.size,newGoal,reviewGoal,completed,target,progress:pct(completed,target),active:reviews.length>0||entries.length>0,goalMet:target>0&&completed>=target};
+}
+function calendarDayStatus(stats){
+ if(stats.goalMet)return 'green';
+ if(stats.active)return 'yellow';
+ if(stats.date<today()&&stats.date>=(state.profile.trackingStartedOn||today()))return 'red';
+ return 'gray';
+}
+function openCalendarDay(date){
+ calendarSelectedDate=date;calendarMonth=date.slice(0,7);
+ openModal(`${date} · Lịch sử học`,calendarDayDetail(date),()=>closeModal());
+ $('#modalSave').textContent='Đóng';
+}
+function calendarDayDetail(date){
+ const stats=dayLearningStats(date),newIds=new Set(stats.newWords.map(review=>review.vocabularyId)),newList=stats.newWords.map(review=>state.vocabulary.find(v=>v.id===review.vocabularyId)).filter(Boolean),reviewList=stats.reviewed.map(review=>({review,vocabulary:state.vocabulary.find(v=>v.id===review.vocabularyId)})).filter(item=>item.vocabulary);
+ const results=['Again','Hard','Good','Easy'].map(rating=>[rating,stats.reviews.filter(review=>review.rating===rating).length]);
+ const wordNames=[...newList,...reviewList.map(item=>item.vocabulary)].filter((v,index,all)=>all.findIndex(item=>item.id===v.id)===index);
+ return `<div class="report-grid"><div><span class="muted">Từ mới đã học</span><strong>${stats.newWords.length}</strong></div><div><span class="muted">Từ cũ đã ôn</span><strong>${stats.reviewed.length}</strong></div><div><span class="muted">Tổng từ riêng biệt</span><strong>${stats.uniqueWords}</strong></div><div><span class="muted">Thời gian học</span><strong>${stats.minutes.toFixed(1)} phút</strong></div></div><div class="notice" style="margin:12px 0">Mục tiêu: ${stats.completed}/${stats.target} lượt (${stats.progress}%) · New ${Math.min(stats.newWords.length,stats.newGoal)}/${stats.newGoal} · Review ${Math.min(stats.reviewed.length,stats.reviewGoal)}/${stats.reviewGoal}</div><h3>Kết quả ôn SRS</h3><div class="row">${results.map(([rating,count])=>`<span class="tag">${rating}: ${count}</span>`).join('')}</div><h3 style="margin-top:14px">Danh sách từ</h3>${wordNames.length?`<ul>${wordNames.map(word=>`<li>${esc(word.term)} ${newIds.has(word.id)?'<span class="tag">New</span>':''}</li>`).join('')}</ul>`:'<div class="muted">Không có từ nào được ghi nhận trong ngày này.</div>'}<h3 style="margin-top:14px">Lịch sử từng lượt ôn</h3>${stats.reviews.length?`<div class="table-wrap"><table class="review-table"><thead><tr><th>Từ</th><th>Loại</th><th>Kết quả</th><th>Thời gian</th></tr></thead><tbody>${stats.reviews.map(review=>{const word=state.vocabulary.find(v=>v.id===review.vocabularyId);return `<tr><td>${esc(word?.term||'Từ đã xóa')}</td><td>${review.previousStatus==='New'?'New':'Review'}</td><td>${esc(review.rating)}</td><td>${Number(review.timeSpentSeconds||0)} giây</td></tr>`}).join('')}</tbody></table></div>`:'<div class="muted">Chưa có lượt ôn.</div>'}<h3 style="margin-top:14px">Buổi học khác</h3>${stats.entries.length?stats.entries.map(entry=>`<div class="list-item"><div><strong>${esc(entry.resource||entry.topic||'Buổi học')}</strong><div class="muted">${esc(entry.learningType||'')} · ${esc(entry.whatLearned||'')}</div></div><span>${Number(entry.timeSpent||0)} phút</span></div>`).join(''):'<div class="muted">Không có buổi học khác.</div>'}`;
+}
+function changeCalendarMonth(amount){
+ const [year,month]=calendarMonth.split('-').map(Number),date=calendarMode==='month'?new Date(year,month-1+amount,1):new Date(`${calendarSelectedDate}T12:00:00`);
+ if(calendarMode==='week')date.setDate(date.getDate()+amount*7);
+ if(calendarMode==='day')date.setDate(date.getDate()+amount);
+ calendarMonth=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+ if(calendarMode!=='month')calendarSelectedDate=dateKey(date);
+ render();
+}
+function setCalendarMode(mode){calendarMode=mode;render()}
+function selectCalendarDate(date){if(!date)return;calendarSelectedDate=date;calendarMonth=date.slice(0,7);render()}
+function calendarMarkup(){
+ const monthHeading=monthName(calendarMonth),[year,month]=calendarMonth.split('-').map(Number);
+ const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const modeButtons=['month','week','day'].map(mode=>`<button class="btn ${calendarMode===mode?'primary':''}" onclick="setCalendarMode('${mode}')">${mode==='month'?'Tháng':mode==='week'?'Tuần':'Ngày'}</button>`).join('');
+ let content='';
+ if(calendarMode==='month'){
+  const firstOffset=(new Date(year,month-1,1).getDay()+6)%7,daysInMonth=new Date(year,month,0).getDate();
+  const cells=Array(firstOffset).fill('<div></div>');
+  for(let day=1;day<=daysInMonth;day++){const date=`${calendarMonth}-${String(day).padStart(2,'0')}`,stats=dayLearningStats(date),status=calendarDayStatus(stats);cells.push(`<button class="calendar-day ${status} ${date===today()?'today':''}" onclick="openCalendarDay('${date}')" title="${date}: ${stats.newWords.length} new, ${stats.reviewed.length} reviews"><strong>${day}</strong><span class="day-count">${stats.newWords.length}+${stats.reviewed.length}</span></button>`)}
+  content=`<div class="calendar-grid">${weekdays.map(day=>`<div class="calendar-head">${day}</div>`).join('')}${cells.join('')}</div>`;
+ }else if(calendarMode==='week'){
+  const start=startOfWeek(new Date(`${calendarSelectedDate}T12:00:00`));
+  content=`<div class="calendar-week">${Array.from({length:7},(_,index)=>{const date=new Date(start);date.setDate(date.getDate()+index);const key=dateKey(date),stats=dayLearningStats(key),status=calendarDayStatus(stats);return `<button class="calendar-weekday ${status}" onclick="openCalendarDay('${key}')"><strong>${dayName(key)} · ${key}</strong><span>${stats.newWords.length} new · ${stats.reviewed.length} review · ${stats.minutes.toFixed(1)} min</span></button>`}).join('')}</div>`;
+ }else content=calendarDayDetail(calendarSelectedDate);
+ const periodLabel=calendarMode==='month'?'tháng':calendarMode==='week'?'tuần':'ngày';
+ return `<div class="row" style="justify-content:space-between"><div><h2>Lịch học</h2><div class="muted">${monthHeading} · theo múi giờ địa phương</div></div><div class="row">${modeButtons}</div></div><div class="row" style="justify-content:space-between;margin:10px 0"><div class="row"><button class="btn" onclick="changeCalendarMonth(-1)">← ${periodLabel} trước</button><button class="btn" onclick="changeCalendarMonth(1)">${periodLabel} sau →</button></div><label class="row muted">Ngày chọn <input type="date" value="${esc(calendarSelectedDate)}" onchange="selectCalendarDate(this.value)" style="width:auto"></label></div><div class="calendar-legend"><span><i class="calendar-dot" style="background:var(--green-soft)"></i>Đạt mục tiêu</span><span><i class="calendar-dot" style="background:var(--yellow-soft)"></i>Đã học, chưa đạt</span><span><i class="calendar-dot" style="background:var(--red-soft)"></i>Bỏ lỡ</span><span><i class="calendar-dot"></i>Chưa học / chưa tới</span></div><section class="card" style="margin-top:12px">${content}</section>`;
+}
+function vocabularyTodayProgress(){
+ const reviews=state.reviews.filter(review=>review.date===today()),newLearned=reviews.filter(review=>review.previousStatus==='New').length,reviewed=reviews.filter(review=>review.previousStatus!=='New').length;
+ const newGoal=Math.max(0,Number(state.profile.dailyNewWords??10)),reviewGoal=Math.max(0,Number(state.profile.reviewGoal??20));
+ const availableNew=state.vocabulary.filter(word=>word.status==='New').length,newRemaining=Math.min(Math.max(0,newGoal-newLearned),availableNew),due=dueVocabulary().length,reviewRemaining=Math.min(due,Math.max(0,reviewGoal-reviewed));
+ const target=newGoal+reviewGoal,completed=Math.min(newGoal,newLearned)+Math.min(reviewGoal,reviewed);
+ return {newLearned,reviewed,newGoal,reviewGoal,availableNew,newRemaining,due,reviewRemaining,target,completed,progress:pct(completed,target)};
+}
+function startNewLearningSession(){
+ const progress=vocabularyTodayProgress(),queue=state.vocabulary.filter(word=>word.status==='New').slice(0,progress.newRemaining);
+ startReviewSession(queue.map(word=>word.id));
+}
+function calendarStreak(){
+ let date=new Date(),count=0;
+ if(!dayLearningStats(today()).active)date.setDate(date.getDate()-1);
+ for(let index=0;index<365;index++){
+  const key=dateKey(date);if(key<(state.profile.trackingStartedOn||today())||!dayLearningStats(key).active)break;
+  count++;date.setDate(date.getDate()-1);
+ }
+ return count;
+}
+function statisticsMarkup(){
+ const now=new Date(),periodStart=statisticsPeriod==='week'?startOfWeek(now):new Date(now.getFullYear(),now.getMonth(),1),days=[];
+ for(let date=new Date(periodStart);date<=now;date.setDate(date.getDate()+1)){const key=dateKey(date),stats=dayLearningStats(key);days.push({...stats,label:date.toLocaleDateString('vi-VN',{day:'numeric',month:statisticsPeriod==='week'?'numeric':'short'})})}
+ const max=Math.max(1,...days.map(day=>day.newWords.length+day.reviewed.length)),totalAdded=state.vocabulary.length,remembered=state.vocabulary.filter(word=>word.status==='Mastered').length,learning=state.vocabulary.filter(word=>word.status==='Learning').length,due=dueVocabulary().length,totalReviews=state.reviews.length;
+ const completedDays=days.filter(day=>day.goalMet).length,activeDays=days.filter(day=>day.active).length,elapsedDays=days.length;
+ const makeBar=(value,maximum,extra='')=>`<i class="${extra}" style="height:${value?Math.max(3,Math.round(value/maximum*100)):0}%" title="${value}"></i>`;
+ return `<div class="row" style="justify-content:space-between"><div><h2>Thống kê</h2><div class="muted">Tiến độ thật từ lịch sử học và các lượt ôn SRS.</div></div><div class="row"><button class="btn ${statisticsPeriod==='week'?'primary':''}" onclick="setStatisticsPeriod('week')">Tuần</button><button class="btn ${statisticsPeriod==='month'?'primary':''}" onclick="setStatisticsPeriod('month')">Tháng</button></div></div><div class="grid"><div class="card metric-card purple span3"><div class="muted">Tổng từ đã thêm</div><div class="metric">${totalAdded}</div></div><div class="card metric-card green span3"><div class="muted">Nhớ tốt</div><div class="metric">${remembered}</div></div><div class="card metric-card orange span3"><div class="muted">Đang học</div><div class="metric">${learning}</div></div><div class="card metric-card blue span3"><div class="muted">Cần ôn</div><div class="metric">${due}</div></div></div><div class="stats-charts"><section class="card"><h3>Số từ học mỗi ngày</h3><div class="stats-chart">${days.map(day=>`<div class="stats-column"><span>${day.newWords.length+day.reviewed.length}</span><div class="bars">${makeBar(day.newWords.length+day.reviewed.length,max)}</div><small>${day.label}</small></div>`).join('')}</div></section><section class="card"><h3>Từ mới và từ ôn tập</h3><div class="stats-chart">${days.map(day=>`<div class="stats-column"><div class="bars">${makeBar(day.newWords.length,max)}${makeBar(day.reviewed.length,max,'secondary')}</div><small>${day.label}</small></div>`).join('')}</div><div class="row muted"><span>■ New</span><span style="color:var(--orange)">■ Review</span></div></section></div><div class="grid"><section class="card span6"><h3>Mục tiêu ${statisticsPeriod==='week'?'tuần':'tháng'}</h3><div class="metric">${completedDays}/${elapsedDays} ngày đạt · ${activeDays} ngày có học</div>${bar(completedDays,elapsedDays)}<div class="muted">${state.reviews.filter(review=>review.date>=dateKey(periodStart)).filter(review=>review.previousStatus==='New').length} từ mới đã học · ${state.reviews.filter(review=>review.date>=dateKey(periodStart)).filter(review=>review.previousStatus!=='New').length} lượt ôn</div></section><section class="card span6"><h3>Hoạt động học</h3><div class="metric">${calendarStreak()} ngày liên tục</div><div class="muted">${totalReviews} lượt ôn · ${state.learningEntries.reduce((sum,entry)=>sum+Number(entry.timeSpent||0),0)} phút ghi nhận trong Learning Hub</div></section></div>`;
+}
+function setStatisticsPeriod(period){statisticsPeriod=period==='month'?'month':'week';render()}
 function vocabularyListMarkup(rows){
  if(!rows.length)return '<div class="empty">Chưa có từ vựng. Dùng nhập nhanh để bắt đầu.</div>';
  if(vocabularyView==='sheet')return `<div class="table-wrap"><table><thead><tr><th>Language</th><th>Word / Phrase</th><th>Type</th><th>Meaning</th><th>Example</th><th>Pronunciation</th><th>Status</th><th>Review</th><th>Confidence</th><th></th></tr></thead><tbody>${rows.map(v=>`<tr onclick="openVocabularyDetail('${v.id}')"><td>${tag(v.languageId)}</td><td><strong>${esc(v.term)}</strong><div class="muted">${esc(v.topic||'—')}</div></td><td>${esc(v.type||'—')}</td><td class="${state.profile.hideVocabularyMeaning?'hidden-meaning':''}" tabindex="0">${esc(v.meaningVi||v.meaningEn||'—')}</td><td>${esc(v.example||'—')}</td><td>${esc(v.pronunciation||v.pinyin||v.ipa||'—')}</td><td><select class="inline-status" onclick="event.stopPropagation()" onchange="updateVocabularyStatus('${v.id}',this.value)">${option(STATUS,v.status)}</select></td><td>${esc(v.reviewDate||'—')}</td><td>${v.confidence||3}/5</td><td><button class="btn" onclick="event.stopPropagation();openVocabulary('${v.id}')">Sửa</button><button class="btn danger" onclick="event.stopPropagation();removeItem('vocabulary','${v.id}')">Xóa</button></td></tr>`).join('')}</tbody></table></div>`;
@@ -650,6 +764,7 @@ function removeTodo(id){if(!confirm('Xóa todo này?'))return;state.todos=state.
 const views={
  overview(){
   const entries=state.learningEntries,vocab=state.vocabulary,minutes=entries.reduce((sum,x)=>sum+Number(x.timeSpent||0),0),progress=goalProgress(),streak=streakState();
+  const vocabularyProgress=vocabularyTodayProgress(),displayDate=new Intl.DateTimeFormat('vi-VN',{dateStyle:'full'}).format(new Date());
   const activeWeeklyIds=new Set(state.weeklyTasks.filter(x=>!x.deleted).map(x=>x.id)),currentWeekTasks=state.weeklyTasks.filter(x=>!x.deleted&&x.weekStart<=today()&&x.weekEnd>=today()),todayTasks=state.dailyTasks.filter(x=>(activeWeeklyIds.has(x.weeklyTaskId)||x.sourceTodoId)&&x.scheduledDate===today()),todayCompleted=todayTasks.filter(x=>x.status==='Completed').length;
   const weeklyCompleted=currentWeekTasks.reduce((sum,x)=>sum+weeklyProgress(x).completed,0),weeklyTotal=currentWeekTasks.reduce((sum,x)=>sum+weeklyProgress(x).total,0);
   const languageRows=state.languages.map(language=>{
@@ -657,6 +772,8 @@ const views={
    return {language,minutes:languageEntries.reduce((sum,x)=>sum+Number(x.timeSpent||0),0),tasks:languageTasks.length,completed,percent:pct(completed,languageTasks.length),vocab:vocab.filter(x=>x.languageId===language.id).length};
   });
   return `<div class="filters card"><button class="btn" onclick="openLanguage()">+ Add Language</button></div>
+  <section class="card"><div class="row" style="justify-content:space-between"><div><h2>Hôm nay</h2><div class="muted">${esc(displayDate)} · ${calendarStreak()} ngày học liên tục</div></div><div class="tag">${vocabularyProgress.progress}% mục tiêu từ vựng</div></div><div class="three"><div class="metric-card blue card"><div class="muted">Từ mới cần học</div><div class="metric">${vocabularyProgress.newRemaining}</div><div class="muted">${vocabularyProgress.newLearned}/${vocabularyProgress.newGoal} mục tiêu</div></div><div class="metric-card orange card"><div class="muted">Từ đến hạn ôn</div><div class="metric">${vocabularyProgress.due}</div><div class="muted">${Math.min(vocabularyProgress.reviewed,vocabularyProgress.reviewGoal)}/${vocabularyProgress.reviewGoal} đã ôn · hôm nay chọn ${vocabularyProgress.reviewRemaining} từ</div></div><div class="metric-card purple card"><div class="muted">Tổng cần học hôm nay</div><div class="metric">${vocabularyProgress.newRemaining+vocabularyProgress.reviewRemaining}</div><div class="muted">${vocabularyProgress.completed}/${vocabularyProgress.target} lượt mục tiêu</div></div></div>${bar(vocabularyProgress.completed,vocabularyProgress.target)}<div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn primary" onclick="startNewLearningSession()">Start Learning</button><button class="btn" onclick="startReviewSession()">Review</button></div></section>
+  <section class="card"><h2>Công cụ khác</h2><div class="row"><button class="btn" onclick="navigateTo('hub')">Learning Hub</button><button class="btn" onclick="navigateTo('planner')">Daily Plan</button><button class="btn" onclick="navigateTo('settings')">Settings</button></div></section>
   <div class="grid">
   <section class="card span12"><h2>Overall Learning Summary</h2><div class="report-grid"><div><div class="muted">Total study time</div><div class="metric">${hours(minutes)}</div></div><div><div class="muted">Learning sessions</div><div class="metric">${entries.length}</div></div><div><div class="muted">Vocabulary</div><div class="metric">${vocab.length}</div></div><div><div class="muted">Learning streak</div><div class="metric">${streak.streak} days</div></div></div></section>
   <section class="card span6"><h2>Today's Learning Progress</h2><div class="metric">${progress.todayMinutes} minutes</div><div class="muted">${progress.todaySessions} sessions · ${todayCompleted}/${todayTasks.length} daily tasks completed</div>${bar(todayCompleted,todayTasks.length)}</section>
@@ -675,6 +792,8 @@ const views={
   <div class="filters card"><button class="btn primary" onclick="openVocabulary()">+ Thêm từ</button><button class="btn" onclick="openExcelImport()">Nhập Excel</button><button class="btn" onclick="exportCsv()">Xuất CSV</button><input id="vSearch" placeholder="Tìm toàn bộ..." value="${esc(search)}"><select id="vLang">${languageOptions(filterLang,'Tất cả ngôn ngữ')}</select><select id="vStatus">${option(STATUS,filterStatus,'Mọi trạng thái')}</select><div class="row"><button class="btn ${vocabularyView==='cards'?'primary':''}" onclick="setVocabularyView('cards')">Cards</button><button class="btn ${vocabularyView==='sheet'?'primary':''}" onclick="setVocabularyView('sheet')">Sheet</button></div><label class="row"><input id="hideVocabularyMeaning" type="checkbox" ${state.profile.hideVocabularyMeaning?'checked':''}> Che nghĩa</label></div>
   ${vocabularyListMarkup(rows)}`;
  },
+ calendar(){return calendarMarkup()},
+ statistics(){return statisticsMarkup()},
  hub(){
   const rows=state.learningEntries.filter(x=>(filterLang==='all'||x.languageId===filterLang)&&(!filterType||x.learningType===filterType)).sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="filters card"><button class="btn primary" onclick="openHub()">+ Thêm hoạt động</button><select id="hubLang">${languageOptions(filterLang,'Tất cả ngôn ngữ')}</select><select id="hubType">${option(TYPES,filterType,'Mọi loại')}</select></div>
@@ -766,7 +885,7 @@ function archiveLanguage(id){const l=state.languages.find(x=>x.id===id);l.active
 function vocabularyTemplate(languageId,x={}){return (VOCAB_FIELDS[languageId]||[]).map(([key,label])=>`<div class="field"><label>${esc(label)}</label><input data-template="${key}" value="${esc(x[key]||'')}"></div>`).join('')}
 function renderVocabularyTemplate(languageId){const template=$('#vocabTemplate');if(template)template.innerHTML=vocabularyTemplate(languageId)}
 function openVocabulary(id=''){
- const x=id?state.vocabulary.find(v=>v.id===id):{languageId:filterLang==='all'?'english':filterLang,date:today(),status:'Learning',reviewDate:today()};
+ const x=id?state.vocabulary.find(v=>v.id===id):{languageId:filterLang==='all'?'english':filterLang,date:today(),status:'New',reviewDate:''};
  const l=langBy(x.languageId),customFields=(l.customFields||[]).map(f=>`<div class="field"><label>${esc(f)}</label><input data-custom="${esc(f)}" value="${esc(x.custom?.[f]||'')}"></div>`).join('');
  const topics=vocabularyTopicOptions();
  openModal(id?'Sửa từ vựng':'Thêm từ vựng',`<fieldset class="form-section"><legend>1 · Basic information</legend><div class="form-grid"><div class="field"><label>Language</label><select id="vLang" onchange="renderVocabularyTemplate(this.value)">${option(state.languages.map(x=>x.id),x.languageId)}</select></div><div class="field"><label>Date</label><input id="vDate" type="date" value="${esc(x.date)}"></div><div class="field"><label>Word / Phrase</label><input id="vTerm" value="${esc(x.term||'')}"></div><div class="field"><label>Type</label><select id="vType">${option(['Noun','Verb','Adjective','Adverb','Phrase','Expression','Sentence'],x.type||'Noun','Select word type')}</select></div><div class="field"><label>Topic</label><input id="vTopic" list="vocabularyTopics" value="${esc(x.topic||'')}" placeholder="Choose or enter a topic"><datalist id="vocabularyTopics">${topics.map(topic=>`<option value="${esc(topic)}"></option>`).join('')}</datalist></div><div class="field"><label>Status</label><select id="vStatus">${option(STATUS,x.status)}</select></div></div></fieldset>
@@ -899,7 +1018,7 @@ function reviewIntervals(v,rating){
 }
 function startReviewSession(ids){
  const queue=ids?ids.map(id=>state.vocabulary.find(v=>v.id===id)).filter(Boolean):reviewQueueVocabulary();
- if(!queue.length){showToast('Không có từ nào cần ôn');return}
+ if(!queue.length){showToast(dueVocabulary().length?'Đã đạt mục tiêu ôn hôm nay; từ còn lại vẫn được giữ cho các ngày sau.':'Không có từ nào cần ôn');return}
  reviewSession={ids:queue.map(v=>v.id),index:0,revealed:false,remembered:0,forgotten:0};
  openReviewSession();
 }
@@ -913,17 +1032,18 @@ function openReviewSession(){
   return;
  }
  const v=state.vocabulary.find(x=>x.id===reviewSession.ids[reviewSession.index]);if(!v){reviewSession.index++;openReviewSession();return}
+ reviewSession.cardStartedAt=Date.now();
  const languageCode={english:'en-US',chinese:'zh-CN',french:'fr-FR',japanese:'ja-JP',korean:'ko-KR'}[v.languageId]||'en-US';
  const gradeLabels={Again:'Review soon',Hard:formatReviewInterval(reviewIntervals(v,'Hard').interval),Good:formatReviewInterval(reviewIntervals(v,'Good').interval),Easy:formatReviewInterval(reviewIntervals(v,'Easy').interval)};
- openModal(`Review · ${reviewSession.index+1}/${reviewSession.ids.length}`,`<div class="bar"><i style="width:${pct(reviewSession.index,reviewSession.ids.length)}%"></i></div><div class="review-card" style="margin-top:12px"><div class="row" style="justify-content:space-between">${tag(v.languageId)}<span class="tag">${esc(v.status)}</span></div><h2 style="font-size:30px;margin:18px 0 8px">${esc(v.term)}</h2><div class="muted">${esc(v.type||'Vocabulary')} · ${esc(v.topic||'No topic')}</div><button class="btn" onclick="speakVocabulary('${v.id}','${languageCode}')">🔊 Pronounce</button><div id="reviewAnswer" class="notice" style="margin-top:14px;display:${reviewSession.revealed?'block':'none'}"><strong>${esc(v.meaningEn||v.meaningVi||'—')}</strong><div>${esc(v.meaningVi||'')}</div><div class="muted">${esc(v.example||'')}</div></div><button class="btn primary" id="revealAnswer" onclick="revealReviewAnswer()" style="${reviewSession.revealed?'display:none':'margin-top:16px'}">Show answer</button></div><div class="review-answer" id="reviewGrades" style="${reviewSession.revealed?'':'display:none'}"><button class="btn danger" onclick="answerReviewSession('Again')">Again<br><small>${esc(gradeLabels.Again)}</small></button><button class="btn" onclick="answerReviewSession('Hard')">Hard<br><small>${esc(gradeLabels.Hard)}</small></button><button class="btn" onclick="answerReviewSession('Good')">Good<br><small>${esc(gradeLabels.Good)}</small></button><button class="btn" onclick="answerReviewSession('Easy')">Easy<br><small>${esc(gradeLabels.Easy)}</small></button></div>`,()=>closeReviewSession());
+ openModal(`Review · ${reviewSession.index+1}/${reviewSession.ids.length}`,`<div class="bar"><i style="width:${pct(reviewSession.index,reviewSession.ids.length)}%"></i></div><div class="flashcard-scene"><div id="reviewFlashcard" class="flashcard-inner ${reviewSession.revealed?'flipped':''}"><div class="review-card flashcard-face"><div class="row" style="justify-content:space-between;width:100%">${tag(v.languageId)}<span class="tag">${esc(v.status)}</span></div><h2 style="font-size:30px;margin:18px 0 8px">${esc(v.term)}</h2><div class="muted">${esc(v.type||'Vocabulary')} · ${esc(v.topic||'No topic')}</div><button class="btn" onclick="speakVocabulary('${v.id}','${languageCode}')">🔊 Phát âm</button></div><div id="reviewAnswer" class="review-card flashcard-face flashcard-back"><strong>${esc(v.meaningEn||v.meaningVi||'—')}</strong><div>${esc(v.meaningVi||'')}</div><div class="muted">${esc(v.example||'')}</div></div></div></div><button class="btn primary" id="flipReview" style="margin-top:12px" onclick="flipReviewCard()">${reviewSession.revealed?'Lật về mặt từ':'Lật thẻ / Xem nghĩa'}</button><div class="review-answer" id="reviewGrades" style="${reviewSession.revealed?'':'display:none'};margin-top:12px"><button class="btn danger" onclick="answerReviewSession('Again')">Again<br><small>${esc(gradeLabels.Again)}</small></button><button class="btn" onclick="answerReviewSession('Hard')">Hard<br><small>${esc(gradeLabels.Hard)}</small></button><button class="btn" onclick="answerReviewSession('Good')">Good<br><small>${esc(gradeLabels.Good)}</small></button><button class="btn" onclick="answerReviewSession('Easy')">Easy<br><small>${esc(gradeLabels.Easy)}</small></button></div>`,()=>closeReviewSession());
  $('#modalSave').textContent='Exit session';
 }
-function revealReviewAnswer(){
+function flipReviewCard(){
  if(!reviewSession)return;
- reviewSession.revealed=true;
- $('#reviewAnswer').style.display='block';
- $('#revealAnswer').style.display='none';
- $('#reviewGrades').style.display='grid';
+ reviewSession.revealed=!reviewSession.revealed;
+ $('#reviewFlashcard')?.classList.toggle('flipped',reviewSession.revealed);
+ $('#flipReview').textContent=reviewSession.revealed?'Lật về mặt từ':'Lật thẻ / Xem nghĩa';
+ $('#reviewGrades').style.display=reviewSession.revealed?'grid':'none';
 }
 function speakVocabulary(id,language){
  const v=state.vocabulary.find(x=>x.id===id);if(!v||!('speechSynthesis' in window))return;
@@ -933,7 +1053,8 @@ function speakVocabulary(id,language){
 function answerReviewSession(rating){
  if(!reviewSession)return;
  const v=state.vocabulary.find(x=>x.id===reviewSession.ids[reviewSession.index]);if(!v)return;
- answerReview(v.id,rating,false);
+ const elapsedSeconds=Math.max(0,Math.round((Date.now()-(reviewSession.cardStartedAt||Date.now()))/1000));
+ answerReview(v.id,rating,false,elapsedSeconds);
  if(rating!=='Again')reviewSession.remembered++;
  else reviewSession.forgotten++;
  reviewSession.index++;
@@ -941,21 +1062,21 @@ function answerReviewSession(rating){
  openReviewSession();
 }
 function closeReviewSession(){reviewSession=null;closeModal();render()}
-function answerReview(id,rating){
+function answerReview(id,rating,renderAfter=true,timeSpentSeconds=0){
  const v=state.vocabulary.find(x=>x.id===id),previousStatus=v.status,count=Number(v.reviewCount||0),confidence={Again:1,Hard:2,Good:4,Easy:5};
  const adaptive=reviewIntervals(v,rating),next=new Date();
  if(adaptive.interval===0)next.setMinutes(next.getMinutes()+10);else next.setDate(next.getDate()+adaptive.interval);
- v.reviewDate=dateKey(next);v.lastReviewed=today();v.reviewCount=count+1;v.confidence=confidence[rating];v.status=rating==='Again'?'Learning':rating==='Easy'?'Mastered':'Known';
+ v.reviewDate=dateKey(next);v.nextReviewAt=adaptive.interval===0?next.toISOString():'';v.lastReviewed=today();v.reviewCount=count+1;v.confidence=confidence[rating];v.status=rating==='Again'?'Learning':rating==='Easy'?'Mastered':'Known';
  v.ease=adaptive.ease;v.interval=adaptive.interval;
- const existing=state.reviews.find(r=>r.vocabularyId===id&&r.date===today());
- if(existing)Object.assign(existing,{rating,date:today(),nextReview:v.reviewDate,confidence:v.confidence,previousStatus});else state.reviews.push({id:uid(),vocabularyId:id,rating,date:today(),nextReview:v.reviewDate,confidence:v.confidence,previousStatus});
+ state.reviews.push({id:uid(),vocabularyId:id,rating,date:today(),nextReview:v.reviewDate,confidence:v.confidence,previousStatus,timeSpentSeconds});
  save();
- if(arguments[2]!==false){closeModal();render()}
+ if(renderAfter){closeModal();render()}
 }
 function updateVocabularyStatus(id,status){
  const vocabulary=state.vocabulary.find(v=>v.id===id);
  if(!vocabulary||!STATUS.includes(status))return;
  vocabulary.status=status;
+ vocabulary.nextReviewAt='';
  if(status==='New'){vocabulary.reviewDate='';vocabulary.lastReviewed=''}
  else {vocabulary.reviewDate=addDays(today(),status==='Mastered'?30:vocabulary.reviewCount?3:1);vocabulary.lastReviewed=vocabulary.lastReviewed||today()}
  save();render();
@@ -1017,11 +1138,12 @@ function bindReviewFilters(){const filters=[['reviewFilter','reviewFilter'],['re
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}});
 document.addEventListener('keydown',e=>{
  if(!reviewSession||e.target.matches('input,textarea,select'))return;
- if(e.code==='Space'){e.preventDefault();if(!reviewSession.revealed)revealReviewAnswer()}
+ if(e.code==='Space'){e.preventDefault();flipReviewCard()}
  if(reviewSession.revealed&&['1','2','3','4'].includes(e.key))answerReviewSession(['Again','Hard','Good','Easy'][Number(e.key)-1]);
  if(e.key==='Escape')closeReviewSession();
 });
 $('#theme').onclick=()=>{const modes=['light','dark','system'],index=modes.indexOf(state.profile.theme||'system');state.profile.theme=modes[(index+1)%modes.length];save();render()};
+$('#appSettings').onclick=()=>navigateTo('settings');
 $('#quick').onclick=()=>openHub();
 $('#export').onclick=exportData;
 document.addEventListener('change',e=>{if(e.target.id==='importFile'&&e.target.files[0])importData(e.target.files[0])});
