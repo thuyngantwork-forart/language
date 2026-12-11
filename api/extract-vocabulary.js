@@ -105,11 +105,15 @@ Chỉ trả về JSON, không markdown:
         contents: [{ role: 'user', parts: [{ text: JSON.stringify({ sourceName: body.sourceName || '', source: body.source.trim() }) }] }],
         generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 12288 },
       }),
-      signal: AbortSignal.timeout(60000),
+      signal: AbortSignal.timeout(45000),
     });
   } catch (error) {
-    console.error('Gemini vocabulary extraction request failed:', error.name || 'network error');
-    return send(res, 502, { error: 'Không thể kết nối Gemini. Vui lòng thử lại sau.' });
+    const code = error.cause?.code || error.code || '';
+    console.error('Gemini vocabulary extraction request failed:', error.name || 'network error', code, error.message);
+    if (error.name === 'TimeoutError' || error.name === 'AbortError' || code === 'UND_ERR_CONNECT_TIMEOUT') {
+      return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
+    }
+    return send(res, 502, { error: 'Máy chủ không kết nối được Gemini. Hãy thử lại; nếu lỗi lặp lại, kiểm tra Vercel Function Logs.' });
   }
 
   if (!upstream.ok) {

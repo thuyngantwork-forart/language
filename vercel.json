@@ -1,5 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "functions": {
+    "api/grade-translation.js": {
+      "maxDuration": 60
+    },
+    "api/extract-vocabulary.js": {
+      "maxDuration": 60
+    }
+  }
 }

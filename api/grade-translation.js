@@ -134,11 +134,15 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
         contents: [{ role: 'user', parts: [{ text: JSON.stringify({ segments }) }] }],
         generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 },
       }),
-      signal: AbortSignal.timeout(60000),
+      signal: AbortSignal.timeout(45000),
     });
   } catch (error) {
-    console.error('Gemini translation grading request failed:', error.name || 'network error');
-    return send(res, 502, { error: 'Không thể kết nối dịch vụ AI. Vui lòng thử lại sau.' });
+    const code = error.cause?.code || error.code || '';
+    console.error('Gemini translation grading request failed:', error.name || 'network error', code, error.message);
+    if (error.name === 'TimeoutError' || error.name === 'AbortError' || code === 'UND_ERR_CONNECT_TIMEOUT') {
+      return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử chấm lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
+    }
+    return send(res, 502, { error: 'Máy chủ không kết nối được Gemini. Hãy thử lại; nếu lỗi lặp lại, kiểm tra Vercel Function Logs.' });
   }
 
   if (!upstream.ok) {
