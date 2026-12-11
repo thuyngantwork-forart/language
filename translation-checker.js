@@ -292,7 +292,10 @@
         return;
       }
       try {
-        const result = window.addTranslationVocabularyWord(word);
+        const result = window.addTranslationVocabularyWord({
+          ...word,
+          source: draft.sourceReference.trim() || draft.title.trim() || 'Translation practice',
+        });
         draft.addedVocab[key] = result.status;
         draft.notice = result.message;
         draft.error = '';
@@ -326,7 +329,10 @@
       for (const word of selected) {
         const key = String(word.word || '').trim().toLowerCase();
         try {
-          const result = window.addTranslationVocabularyWord(word);
+          const result = window.addTranslationVocabularyWord({
+            ...word,
+            source: draft.sourceReference.trim() || draft.title.trim() || 'Translation practice',
+          });
           draft.addedVocab[key] = result.status;
           delete draft.selectedVocab[key];
           if (result.status === 'added') added += 1;
