@@ -19,9 +19,9 @@ Mở `http://localhost:4173`.
 
 ## Học từ vựng, lịch sử và thống kê
 
-Thanh điều hướng gồm **Home**, **Learn**, **Calendar** và **Statistics**. Home đặt mục tiêu mặc định 10 từ mới và 20 lượt ôn mỗi ngày; có thể đổi mục tiêu trong Settings. Review chỉ lấy số từ trong giới hạn mục tiêu còn lại, nên từ quá hạn không bị dồn thành yêu cầu học bù trong một ngày.
+Giữ nguyên năm tab **Overview**, **Learning Hub**, **Vocabulary**, **Daily Plan** và **Settings**. Dashboard học từ vựng, flashcard, Calendar và Statistics được đặt bên trong tab **Vocabulary**, không thay thế các tab hiện có. Mục tiêu mặc định là 10 từ mới và 20 lượt ôn mỗi ngày; có thể đổi trong Settings. Review chỉ lấy số từ trong giới hạn mục tiêu còn lại, nên từ quá hạn không bị dồn thành yêu cầu học bù trong một ngày.
 
-Trong Learn, mở phiên học để lật thẻ qua lại, xem nghĩa rồi chấm Again, Hard, Good hoặc Easy. Mỗi lượt chấm được lưu thành lịch sử riêng và cập nhật ngày ôn tiếp theo. Calendar xem theo tháng, tuần hoặc ngày; chọn ngày để xem từ mới, lượt ôn, kết quả và thời gian. Màu đỏ chỉ đánh dấu ngày bỏ lỡ đã qua kể từ khi bắt đầu theo dõi. Statistics tổng hợp dữ liệu học và ôn thực tế.
+Trong **Vocabulary**, mở phiên học để lật thẻ qua lại, xem nghĩa rồi chấm Again, Hard, Good hoặc Easy. Mỗi lượt chấm được lưu thành lịch sử riêng và cập nhật ngày ôn tiếp theo. Phần **Calendar** xem theo tháng, tuần hoặc ngày; chọn ngày để xem từ mới, lượt ôn, kết quả và thời gian. Màu đỏ chỉ đánh dấu ngày bỏ lỡ đã qua kể từ khi bắt đầu theo dõi. **Statistics** tổng hợp dữ liệu học và ôn thực tế.
 
 ## Đồng bộ dữ liệu giữa nhiều thiết bị
 
