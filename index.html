@@ -7,6 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script src="https://cdn.jsdelivr.net/npm/read-excel-file@5.8.8/bundle/read-excel-file.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>Language Journey — Master Tracker</title>
 <style>
 :root{--bg:#FAF8FF;--surface:#FFFFFF;--card:var(--surface);--border:#E9E4F5;--line:var(--border);--text:#1F1B2D;--text-muted:#6B6585;--muted:var(--text-muted);--primary:#7C5CFF;--primary-soft:#EFEAFF;--accent:var(--primary);--soft:var(--primary-soft);--pink:#FF6B9D;--pink-soft:#FFE8F0;--orange:#FF9F43;--orange-soft:#FFF1E0;--yellow:#FFD23F;--yellow-soft:#FFF7D6;--green:#2ED8A3;--green-soft:#DDFBF0;--blue:#3FA9FF;--blue-soft:#E1F2FF;--red:#FF5C5C;--red-soft:#FFE5E5;--good:var(--green);--warn:var(--orange);--danger:var(--red);--radius:18px}
@@ -67,6 +68,8 @@ const CEFR_CAN_DO={
 const TABS=[['overview','Overview'],['hub','Learning Hub'],['vocabulary','Vocabulary'],['planner','Daily Plan'],['settings','Settings']];
 const empty={version:8,profile:{name:'',dailyMinutes:60,preferredTime:'Evening',studyDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],interface:'vi',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',theme:'system',streakMinimum:15,streakFreeze:2,plannedRestDays:[],autoReschedule:false,dailyNewWords:10,reviewGoal:20,reminderTimes:['08:00','20:00'],notifications:false,hideVocabularyMeaning:false,vocabularyView:'cards'},languages:DEFAULT_LANGS.map(l=>({...l,dailyMinutes:20,monthlyVocabulary:30,monthlyHours:5,skills:['Reading','Listening','Speaking','Writing','Grammar','Vocabulary'],priorityLevel:'Medium'})),preferences:{style:'Balanced',difficulty:'Adaptive',dailyPlan:true,reminders:true,weakSkillPriority:true,adaptiveTime:true},vocabulary:[],learningEntries:[],resources:[],reviews:[],plans:[],todos:[],weeklyTasks:[],dailyTasks:[],goals:{dailyMinutes:60,dailyVocabulary:5,dailySessions:1,weeklyMinutes:300,weeklyVocabulary:25,weeklySessions:5,monthlyVocabulary:100,monthlyHours:20},customFields:{},notes:{}};
 let state,tab='overview',filterLang='all',filterStatus='',filterType='',search='',monthView='',reviewFilter='all',reviewTopic='',reviewDifficulty='',previewState=null,reviewSession=null,vocabularyView='cards';
+const CLOUD_CONFIG_KEY='languageJourneySupabaseConfig',CLOUD_BACKUP_PREFIX='languageJourneyLocalBackup:';
+let supabaseClient=null,cloudUser=null,cloudStatus='Chưa cấu hình đồng bộ',cloudSyncReady=false,cloudApplyingState=false,cloudSaveTimer=null,cloudLastSyncedState='',cloudChannel=null,cloudConflictPayload=null;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -111,7 +114,163 @@ function load(){
   return migrated;
  }catch{return structuredClone(empty)}
 }
-function save(){localStorage.setItem('languageJourneyV2',JSON.stringify(state))}
+function save(){
+ const snapshot=JSON.stringify(state);
+ localStorage.setItem('languageJourneyV2',snapshot);
+ if(!cloudUser||!cloudSyncReady||cloudApplyingState)return;
+ if(cloudConflictPayload){cloudStatus='Có xung đột đồng bộ. Chọn dữ liệu cần giữ trong phần cài đặt.';updateCloudStatus();return}
+ cloudStatus='Có thay đổi, đang chờ đồng bộ…';
+ updateCloudStatus();
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(()=>pushCloudState(snapshot),700);
+}
+function readCloudConfig(){try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'null')}catch{return null}}
+function stateFingerprint(value=state){
+ const normalized=JSON.parse(JSON.stringify(value));
+ const sortKeys=value=>{
+  if(Array.isArray(value))return value.map(sortKeys);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,sortKeys(value[key])]));
+  return value;
+ };
+ return JSON.stringify(sortKeys(normalized));
+}
+function initializeCloudClient(){
+ const config=readCloudConfig();
+ if(!config?.url||!config?.key)return false;
+ if(!window.supabase?.createClient)throw Error('Không tải được thư viện Supabase. Kiểm tra kết nối mạng rồi tải lại trang.');
+ supabaseClient=window.supabase.createClient(config.url,config.key);
+ return true;
+}
+function updateCloudStatus(){
+ const status=$('#cloudStatus');
+ if(status)status.textContent=cloudUser?`${cloudStatus} · ${cloudUser.email}`:cloudStatus;
+}
+function cloudErrorMessage(error){return error?.message||'Lỗi không xác định khi đồng bộ.'}
+async function saveCloudConfig(){
+ const url=$('#supabaseUrl').value.trim().replace(/\/+$/,''),key=$('#supabaseKey').value.trim();
+ let parsedUrl;
+ try{parsedUrl=new URL(url)}catch{return alert('URL Supabase không hợp lệ.')}
+ if(!['https:','http:'].includes(parsedUrl.protocol)||(!['localhost','127.0.0.1'].includes(parsedUrl.hostname)&&parsedUrl.protocol!=='https:'))return alert('Supabase URL phải dùng HTTPS.');
+ if(!key)return alert('Nhập anon/public key của Supabase.');
+ try{
+  if(supabaseClient&&cloudUser)await signOutCloud();
+  localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({url,key}));
+  initializeCloudClient();
+  cloudStatus='Đã lưu cấu hình. Hãy đăng nhập để đồng bộ.';
+  render();
+ }catch(error){cloudStatus=`Lỗi: ${cloudErrorMessage(error)}`;updateCloudStatus();console.error('Could not configure cloud sync:',error)}
+}
+async function submitCloudAuth(){
+ if(!supabaseClient){alert('Hãy lưu Supabase URL và anon/public key trước.');return}
+ const email=$('#cloudEmail').value.trim(),password=$('#cloudPassword').value,mode=$('#cloudAuthMode').value;
+ if(!email||!password){alert('Nhập email và mật khẩu.');return}
+ cloudStatus='Đang xác thực…';updateCloudStatus();
+ try{
+  const result=mode==='signup'
+   ?await supabaseClient.auth.signUp({email,password})
+   :await supabaseClient.auth.signInWithPassword({email,password});
+  if(result.error)throw result.error;
+  if(!result.data.session){
+   cloudStatus='Đã tạo tài khoản. Hãy xác nhận email, sau đó đăng nhập.';
+   updateCloudStatus();return;
+  }
+  cloudUser=result.data.user;
+  await loadCloudState();
+  render();showToast('Đã kết nối đồng bộ cloud');
+ }catch(error){cloudStatus=`Lỗi đăng nhập/đồng bộ: ${cloudErrorMessage(error)}`;updateCloudStatus();if(cloudUser)render();console.error('Cloud sign-in or data load failed:',error)}
+}
+function applyCloudPayload(payload){
+ cloudApplyingState=true;
+ try{localStorage.setItem('languageJourneyV2',JSON.stringify(payload));state=load();save()}
+ finally{cloudApplyingState=false}
+}
+async function signOutCloud(){
+ clearTimeout(cloudSaveTimer);
+ if(supabaseClient){const {error}=await supabaseClient.auth.signOut();if(error)throw error}
+ if(cloudChannel&&supabaseClient)await supabaseClient.removeChannel(cloudChannel);
+ cloudChannel=null;cloudConflictPayload=null;cloudUser=null;cloudSyncReady=false;cloudLastSyncedState='';
+ cloudStatus='Đã đăng xuất. Dữ liệu hiện tại vẫn được lưu trên thiết bị này.';
+ render();
+}
+async function loadCloudState(){
+ cloudSyncReady=false;cloudStatus='Đang tải dữ liệu cloud…';updateCloudStatus();
+ const {data,error}=await supabaseClient.from('language_journey_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();
+ if(error)throw error;
+ if(!data){
+  await writeCloudState(JSON.stringify(state));
+  cloudStatus='Đã tải dữ liệu trên thiết bị này lên cloud lần đầu.';
+  cloudSyncReady=true;cloudLastSyncedState=stateFingerprint();startCloudRealtime();updateCloudStatus();return;
+ }
+ if(!data.payload||!Array.isArray(data.payload.languages)||!Array.isArray(data.payload.vocabulary)||!Array.isArray(data.payload.learningEntries))throw Error('Dữ liệu cloud không đúng định dạng; dữ liệu trên thiết bị chưa bị thay đổi.');
+ const local=localStorage.getItem('languageJourneyV2');
+ if(local&&local!==JSON.stringify(data.payload))localStorage.setItem(`${CLOUD_BACKUP_PREFIX}${cloudUser.id}`,local);
+ applyCloudPayload(data.payload);
+ cloudSyncReady=true;cloudLastSyncedState=stateFingerprint();
+ cloudStatus=local&&local!==JSON.stringify(data.payload)?'Đã tải dữ liệu cloud; bản trên thiết bị được giữ làm sao lưu cục bộ.':'Đã đồng bộ dữ liệu cloud.';
+ startCloudRealtime();updateCloudStatus();
+}
+async function writeCloudState(snapshot){
+ const payload=JSON.parse(snapshot);
+ const fingerprint=stateFingerprint(payload),previousSnapshot=cloudLastSyncedState;
+ cloudLastSyncedState=fingerprint;
+ const {error}=await supabaseClient.from('language_journey_data').upsert({user_id:cloudUser.id,payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error){cloudLastSyncedState=previousSnapshot;throw error}
+ cloudLastSyncedState=fingerprint;cloudStatus='Đã đồng bộ';updateCloudStatus();
+}
+async function pushCloudState(snapshot){
+ if(!cloudUser||!cloudSyncReady)return;
+ try{await writeCloudState(snapshot)}
+ catch(error){cloudStatus=`Lỗi đồng bộ: ${cloudErrorMessage(error)}`;updateCloudStatus();console.error('Cloud save failed:',error)}
+}
+function startCloudRealtime(){
+ if(!supabaseClient||!cloudUser)return;
+ if(cloudChannel)supabaseClient.removeChannel(cloudChannel);
+ cloudChannel=supabaseClient.channel(`language-journey-${cloudUser.id}`).on('postgres_changes',{event:'*',schema:'public',table:'language_journey_data',filter:`user_id=eq.${cloudUser.id}`},event=>{
+  if(event.eventType==='DELETE'||!event.new?.payload)return;
+  const remote=event.new.payload,remoteFingerprint=stateFingerprint(remote);
+  if(remoteFingerprint===cloudLastSyncedState)return;
+  if(stateFingerprint()===remoteFingerprint){cloudLastSyncedState=remoteFingerprint;return}
+  if(stateFingerprint()===cloudLastSyncedState){
+   try{applyCloudPayload(remote);cloudLastSyncedState=stateFingerprint();cloudStatus='Đã nhận thay đổi từ thiết bị khác.';render();showToast('Đã đồng bộ thay đổi từ thiết bị khác')}
+   catch(error){cloudStatus=`Không thể áp dụng thay đổi cloud: ${cloudErrorMessage(error)}`;updateCloudStatus();console.error('Could not apply remote changes:',error)}
+  }else{
+   cloudConflictPayload=remote;
+   cloudStatus='Thiết bị khác vừa cập nhật dữ liệu; cần chọn phiên bản để tránh ghi đè.';
+   updateCloudStatus();render();
+  }
+ }).subscribe(status=>{
+  if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){cloudStatus='Realtime không kết nối được. Dữ liệu vẫn đồng bộ khi tải lại trang.';updateCloudStatus();console.error('Supabase Realtime subscription failed:',status)}
+ });
+}
+async function resolveCloudConflict(choice){
+ if(!cloudConflictPayload||!cloudUser)return;
+ if(choice==='cloud'){
+  if(!confirm('Thay dữ liệu trên máy này bằng bản cloud? Bản trên máy hiện tại sẽ được giữ làm sao lưu.'))return;
+  try{
+   localStorage.setItem(`${CLOUD_BACKUP_PREFIX}${cloudUser.id}`,JSON.stringify(state));
+   applyCloudPayload(cloudConflictPayload);
+   cloudLastSyncedState=stateFingerprint();cloudConflictPayload=null;cloudStatus='Đã tải phiên bản cloud.';render();
+  }catch(error){cloudStatus=`Không thể áp dụng bản cloud: ${cloudErrorMessage(error)}`;updateCloudStatus();console.error('Could not resolve cloud conflict:',error)}
+  return;
+ }
+ if(choice==='local'){
+  if(!confirm('Ghi đè dữ liệu cloud bằng toàn bộ dữ liệu trên máy này?'))return;
+  const snapshot=JSON.stringify(state),remoteConflict=cloudConflictPayload;cloudConflictPayload=null;
+  try{await writeCloudState(snapshot);render()}
+  catch(error){cloudConflictPayload=remoteConflict;cloudStatus=`Lỗi đồng bộ: ${cloudErrorMessage(error)}`;updateCloudStatus();console.error('Conflict resolution failed:',error)}
+ }
+}
+async function initializeCloudSync(){
+ try{
+  if(!initializeCloudClient())return;
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  if(!data.session){cloudStatus='Đã cấu hình. Hãy đăng nhập để bật đồng bộ.';updateCloudStatus();return}
+  cloudUser=data.session.user;
+  await loadCloudState();
+  render();
+ }catch(error){cloudSyncReady=false;cloudStatus=`Lỗi kết nối cloud: ${cloudErrorMessage(error)}`;updateCloudStatus();if(cloudUser)render();console.error('Cloud sync initialization failed:',error)}
+}
 function renderTabs(){ $('#tabs').innerHTML=TABS.map(([id,name])=>`<button class="${tab===id?'on':''}" data-tab="${id}">${name}</button>`).join('')}
 function render(){rescheduleUnfinishedTasks();const theme=state.profile.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):state.profile.theme||'light';document.documentElement.dataset.theme=theme;$('#greeting').textContent=state.profile.name?`Xin chào, ${state.profile.name} · One journey`:'One tracker · Every language · One journey';const dueCount=dueVocabulary().filter(v=>filterLang==='all'||v.languageId===filterLang).length;document.title=dueCount?`(${dueCount}) Language Journey`:'Language Journey';renderTabs();$('#view').innerHTML=(dueCount&&tab!=='vocabulary'?`<div class="review-banner"><div><strong>🔔 ${dueCount} vocabulary words need review</strong><div class="muted">Keep your spaced-repetition schedule on track.</div></div><button class="btn primary" onclick="tab='vocabulary';render();startReviewSession()">Review now</button></div>`:'')+views[tab]();bindFilters();bindReviewFilters()}
 function monthLogs(){return state.learningEntries.filter(x=>x.date?.startsWith(monthView)&& (filterLang==='all'||x.languageId===filterLang))}
@@ -535,11 +694,12 @@ const views={
   <section class="card span12"><div class="row" style="justify-content:space-between"><div><h2>Generated Daily Tasks</h2><div class="muted">Automatically created from Weekly Tasks and My Todo List.</div></div><span class="tag">${dailyCompleted}/${dailyTasks.length} complete</span></div><div class="grid" style="margin-top:12px">${dailyByDate}</div></section></div>`;
  },
  settings(){
-  const p=state.profile,pr=state.preferences;
+  const p=state.profile,pr=state.preferences,cloudConfig=readCloudConfig(),hasCloudBackup=cloudUser&&localStorage.getItem(`${CLOUD_BACKUP_PREFIX}${cloudUser.id}`);
   return `<div class="grid"><section class="card span6"><h2>Learning Preferences</h2><p class="muted">Mục tiêu chung và cách phân bổ thời gian.</p><div class="two"><div class="field"><label>Thời gian/ngày (phút)</label><input id="pMinutes" type="number" min="10" max="600" value="${p.dailyMinutes}"></div><div class="field"><label>Phút tối thiểu để giữ streak</label><input id="streakMinimum" type="number" min="1" max="600" value="${p.streakMinimum}"></div></div><div class="field"><label>Study days</label><div class="row">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>`<label class="chip"><input type="checkbox" data-study-day="${day}" ${p.studyDays.includes(day)?'checked':''}> ${day}</label>`).join('')}</div></div><label class="row"><input type="checkbox" id="autoReschedule" ${p.autoReschedule?'checked':''}> Automatically reschedule unfinished daily tasks</label><div class="two"><div class="field"><label>Tuần: phút</label><input id="gWeekMinutes" type="number" min="10" value="${state.goals.weeklyMinutes}"></div><div class="field"><label>Tuần: từ mới</label><input id="gWeekWords" type="number" min="1" value="${state.goals.weeklyVocabulary}"></div></div></section>
   <section class="card span6"><h2>Vocabulary Review</h2><p class="muted">Daily SRS targets and reminders.</p><div class="two"><div class="field"><label>New words per day</label><input id="dailyNewWords" type="number" min="0" max="100" value="${p.dailyNewWords||10}"></div><div class="field"><label>Daily review goal</label><input id="reviewGoal" type="number" min="1" max="500" value="${p.reviewGoal||20}"></div></div><div class="field"><label>Reminder times (comma-separated)</label><input id="reminderTimes" value="${esc((p.reminderTimes||['08:00','20:00']).join(', '))}" placeholder="08:00, 20:00"></div><label class="row"><input type="checkbox" id="reviewNotifications" ${p.notifications?'checked':''}> Enable browser notifications while this tab is open</label><div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn" onclick="testReviewNotification()">Test notification</button><button class="btn" onclick="downloadReviewCalendar()">Download .ics calendar</button></div><div class="muted" style="margin-top:8px">Calendar reminders work even when the app is closed.</div></section>
   <section class="card span12"><h2>My Languages</h2><p class="muted">Mục tiêu riêng cho từng ngôn ngữ tự động cập nhật Overview và Daily Plan.</p>${state.languages.map(l=>`<div class="card" style="border-left:4px solid ${esc(l.color||'var(--primary)')}"><div class="row" style="justify-content:space-between"><h3>${l.flag} ${esc(l.name)}</h3><label class="row"><input type="checkbox" data-lang-active="${l.id}" ${l.active?'checked':''}> Active</label></div><div class="three"><div class="field"><label>Trình độ hiện tại</label><input data-lang="${l.id}" data-key="level" value="${esc(l.level)}"></div><div class="field"><label>Mục tiêu</label><input data-lang="${l.id}" data-key="target" value="${esc(l.target)}"></div><div class="field"><label>Ưu tiên</label><select data-lang="${l.id}" data-key="priorityLevel">${option(['High','Medium','Low'],l.priorityLevel||'Medium')}</select></div><div class="field"><label>Phút/ngày</label><input type="number" min="5" data-lang="${l.id}" data-key="dailyMinutes" value="${l.dailyMinutes||20}"></div><div class="field"><label>Từ mới/tháng</label><input type="number" min="1" data-lang="${l.id}" data-key="monthlyVocabulary" value="${l.monthlyVocabulary||30}"></div><div class="field"><label>Giờ/tháng</label><input type="number" min="1" data-lang="${l.id}" data-key="monthlyHours" value="${l.monthlyHours||5}"></div></div></div>`).join('')}</section>
-  <section class="card span12"><h2>Data & Backup</h2><p class="muted">Dữ liệu đang lưu trên thiết bị này. Chưa có đồng bộ đa thiết bị.</p><div class="notice">Lần sao lưu gần nhất: ${esc(state.profile.lastBackup||'chưa có')}. Hãy xuất JSON định kỳ.</div><div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn" onclick="exportData()">Xuất JSON</button><button class="btn" onclick="exportCsv()">Xuất CSV từ vựng</button><button class="btn" onclick="$('#importFile').click()">Nhập JSON</button><input id="importFile" type="file" accept=".json" hidden><button class="btn primary" onclick="saveSettings()">Lưu thay đổi</button></div></section></div>`;
+  <section class="card span12"><h2>Đồng bộ đa thiết bị</h2><p class="muted">Cấu hình Supabase một lần trên mỗi trình duyệt, sau đó đăng nhập cùng tài khoản ở các máy. Dữ liệu sẽ tự lưu lên cloud sau mỗi thay đổi.</p><div class="two"><div class="field"><label>Supabase Project URL</label><input id="supabaseUrl" type="url" placeholder="https://your-project.supabase.co" value="${esc(cloudConfig?.url||'')}"></div><div class="field"><label>Supabase anon/public key</label><input id="supabaseKey" type="password" autocomplete="off" placeholder="sb_publishable_... hoặc anon key" value="${esc(cloudConfig?.key||'')}"></div></div><div class="actions" style="justify-content:flex-start;margin-bottom:12px"><button class="btn" onclick="saveCloudConfig()">Lưu cấu hình Supabase</button></div>${cloudUser?`<div class="row"><span class="muted">Đang đăng nhập: ${esc(cloudUser.email)}</span><button class="btn" onclick="signOutCloud()">Đăng xuất</button></div>`:`<div class="two"><div class="field"><label>Email</label><input id="cloudEmail" type="email" autocomplete="username"></div><div class="field"><label>Mật khẩu</label><input id="cloudPassword" type="password" autocomplete="current-password"></div></div><div class="row"><select id="cloudAuthMode" style="max-width:180px"><option value="login">Đăng nhập</option><option value="signup">Tạo tài khoản</option></select><button class="btn primary" onclick="submitCloudAuth()">Kết nối</button></div>`}<div class="notice" id="cloudStatus" role="status" style="margin-top:12px">${esc(cloudUser?`${cloudStatus} · ${cloudUser.email}`:cloudStatus)}</div>${cloudConflictPayload?'<div class="notice" style="margin-top:10px">Hai thiết bị có thay đổi khác nhau. Chọn rõ phiên bản muốn giữ:<div class="row" style="margin-top:8px"><button class="btn" onclick="resolveCloudConflict(\'cloud\')">Dùng bản cloud</button><button class="btn danger" onclick="resolveCloudConflict(\'local\')">Ghi đè cloud bằng bản máy này</button></div></div>':''}${hasCloudBackup?'<button class="btn" style="margin-top:10px" onclick="exportCloudDeviceBackup()">Tải bản sao dữ liệu cũ trên máy này</button>':''}<p class="muted" style="margin-top:10px">Dữ liệu trên cloud sẽ thay dữ liệu cục bộ khi đăng nhập. Nếu hai bản khác nhau, bản cục bộ được giữ làm sao lưu để tải xuống. Nếu cùng mở app trên nhiều máy, thay đổi sẽ đồng bộ gần như tức thì; xung đột sẽ yêu cầu chọn phiên bản.</p></section>
+  <section class="card span12"><h2>Data & Backup</h2><p class="muted">Dữ liệu cũng được lưu trên thiết bị này để dùng khi mất mạng. Hãy xuất JSON định kỳ làm bản sao lưu.</p><div class="notice">Lần sao lưu gần nhất: ${esc(state.profile.lastBackup||'chưa có')}.</div><div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn" onclick="exportData()">Xuất JSON</button><button class="btn" onclick="exportCsv()">Xuất CSV từ vựng</button><button class="btn" onclick="$('#importFile').click()">Nhập JSON</button><input id="importFile" type="file" accept=".json" hidden><button class="btn primary" onclick="saveSettings()">Lưu thay đổi</button></div></section></div>`;
  }
 };
 function previousMonth(v){const [y,m]=v.split('-').map(Number),d=new Date(y,m-2,1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
@@ -850,6 +1010,7 @@ function downloadReviewCalendar(){
 function removeItem(kind,id){if(!confirm('Xóa mục này?'))return;state[kind]=state[kind].filter(x=>x.id!==id);save();render()}
 function exportCsv(){const h=['Date','Language','Word / Phrase','Topic','Meaning EN','Meaning VN','Pronunciation','Type','Families','Collocations','Example','Source','Status','Review Date'],rows=state.vocabulary.map(v=>[v.date,v.languageId,v.term,v.topic,v.meaningEn,v.meaningVi,v.pronunciation,v.type,v.wordFamilies,v.collocations,v.example,v.source,v.status,v.reviewDate]);download(new Blob(['\ufeff'+[h,...rows].map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\r\n')],{type:'text/csv'}),`vocabulary-${today()}.csv`)}
 function exportData(){state.profile.lastBackup=new Date().toISOString();save();download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),`language-journey-${today()}.json`);showToast('Đã tạo bản sao lưu')}
+function exportCloudDeviceBackup(){if(!cloudUser)return;const backup=localStorage.getItem(`${CLOUD_BACKUP_PREFIX}${cloudUser.id}`);if(!backup)return alert('Không tìm thấy bản sao lưu trên thiết bị này.');download(new Blob([backup],{type:'application/json'}),`language-journey-device-backup-${today()}.json`)}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
 let pendingImport=null;
 function importData(file){const r=new FileReader;r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.languages)||!Array.isArray(d.vocabulary)||!Array.isArray(d.learningEntries))throw Error();pendingImport=d;const duplicates=['languages','vocabulary','learningEntries'].reduce((sum,key)=>sum+d[key].filter(x=>state[key].some(y=>y.id===x.id)).length,0);openModal('Kiểm tra dữ liệu nhập',`<div class="notice">${d.languages.length} ngôn ngữ · ${d.vocabulary.length} từ · ${d.learningEntries.length} buổi học.<br>${duplicates} bản ghi trùng ID sẽ được giữ nguyên nếu chọn Hợp nhất.</div><div class="field"><label>Phương thức nhập</label><select id="importMode">${option(['merge','replace'],'merge')}</select></div><div class="muted">Hợp nhất an toàn; Thay thế xóa dữ liệu hiện tại sau khi bạn xác nhận.</div>`,applyImport)}catch{alert('Tệp dữ liệu không hợp lệ.')}};r.readAsText(file)}
@@ -872,6 +1033,7 @@ document.addEventListener('change',e=>{if(e.target.id==='importFile'&&e.target.f
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(error=>console.error('Service worker registration failed:',error)));
 setInterval(notifyReviewReminder,30000);
 render();
+initializeCloudSync();
 </script>
 </body>
 </html>
