@@ -17,9 +17,9 @@ Mở `http://localhost:4173`.
 3. Giữ **Framework Preset** ở `Other` và **Root Directory** là thư mục gốc.
 4. Deploy.
 
-## Tập dịch văn bản Anh ↔ Việt
+## Translation practice Anh ↔ Việt
 
-Tab **Tập dịch văn bản** cho phép chọn chiều Anh → Việt hoặc Việt → Anh, tải lên `.txt`, `.md`, `.docx` hoặc dán văn bản dài, nhập tiêu đề, **SOURCE** (tên bài báo/nguồn để lưu) và ngày dịch rồi tách theo đoạn/câu. Có thể chạy **AI chọn từ mới trong bài** trước khi dịch/chấm; chọn nhiều từ để lưu thẳng vào **Vocabulary**, với dữ liệu theo mẫu Excel và SOURCE của bài. Không cần chọn thể loại; AI tự đánh giá sắc thái dựa trên nội dung. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ. Màn dịch chỉ hiện một đoạn tại một thời điểm, nguyên bản và ô dịch đặt song song; sau khi chấm, xem bản chỉnh sửa rồi bấm sang đoạn tiếp theo. Có thể tải toàn bài dưới dạng Word-compatible `.doc`, gồm ba cột bản gốc, bản dịch của người học và bản AI gợi ý; tài liệu kèm ngày dịch và SOURCE. Với chiều Anh → Việt, cột lần lượt là **English | Bản dịch của bạn | Bản AI gợi ý**. Mục **Xuất CSV theo mẫu Excel** tải Vocabulary đủ 36 cột để mở bằng Excel. Bài đã lưu xuất hiện trong kho bài dịch, được lưu trong dữ liệu ứng dụng và đồng bộ qua Supabase khi đăng nhập; có thể mở lại hoặc xóa. Kết quả và điểm số AI chỉ mang tính tham khảo.
+Tab **Translation practice** cho phép chọn chiều Anh → Việt hoặc Việt → Anh, tải lên `.txt`, `.md`, `.docx` hoặc dán văn bản dài, nhập tiêu đề, **SOURCE** (tên bài báo/nguồn để lưu) và ngày dịch rồi tách theo đoạn/câu. Có thể chạy **AI chọn từ mới trong bài** trước khi dịch/chấm; chọn nhiều từ để lưu thẳng vào **Vocabulary**, với topic tiếng Anh và dữ liệu theo mẫu Excel. AI lưu cả common mistakes khi có gợi ý phù hợp. Hỗ trợ tối đa 50.000 ký tự và 200 đoạn; đoạn dài được tự chia nhỏ. Sau khi chấm, bản gốc, bản dịch, phần đúng/sai được tô màu và gạch chân, cùng bản dịch gợi ý hiển thị cạnh nhau. Có thể tải toàn bài dưới dạng Word-compatible `.doc`, gồm ba cột bản gốc, bản dịch của người học và bản AI gợi ý. Bài đã lưu xuất hiện trong kho bài dịch, được lưu trong dữ liệu ứng dụng và đồng bộ qua Supabase khi đăng nhập; có thể mở lại hoặc xóa. Kết quả và điểm số AI chỉ mang tính tham khảo.
 
 ### Cấu hình Gemini trên Vercel
 
@@ -31,7 +31,7 @@ Tab **Tập dịch văn bản** cho phép chọn chiều Anh → Việt hoặc V
    - `GEMINI_MODEL` (không bắt buộc): mặc định `gemini-3.8-flash`.
 3. Chọn môi trường cần dùng (Production, Preview hoặc Development) và lưu.
 4. Vào **Deployments**, redeploy ứng dụng để nạp các biến mới.
-5. Đăng nhập website, mở tab **Tập dịch văn bản**, chọn chiều dịch, tải/dán văn bản; dùng **AI chọn từ mới trong bài** để lưu từ vựng riêng hoặc bấm **Tách đoạn và bắt đầu dịch** để luyện/chấm từng đoạn.
+5. Đăng nhập website, mở tab **Translation practice**, chọn chiều dịch, tải/dán văn bản; dùng **AI chọn từ mới trong bài** để lưu từ vựng riêng hoặc bấm **Tách đoạn và bắt đầu dịch** để luyện/chấm từng đoạn.
 6. Dịch đoạn đang hiển thị, bấm **Chấm đoạn này**, xem góp ý/bản chỉnh sửa, rồi bấm **Đoạn tiếp theo**. Từ mới gợi ý có thể thêm vào Vocabulary; sau đoạn cuối, mở tổng kết để sao chép bản gợi ý hoặc tải bản Word ba cột.
 
 Tính khả dụng, quota và chi phí của Gemini phụ thuộc model và tài khoản Google AI Studio; xem [giá Gemini API](https://ai.google.dev/gemini-api/docs/pricing). API chấm bài yêu cầu đăng nhập bằng tài khoản trong **Settings → Đồng bộ đa thiết bị**. Endpoint kiểm tra phiên Supabase trước khi gọi Gemini; API key Gemini chỉ được đọc ở server.
@@ -68,9 +68,9 @@ Trong ví dụ, `supabase` cần là Supabase client của website nhúng. Nếu
 
 ## Học từ vựng, lịch sử và thống kê
 
-Giữ nguyên năm tab **Overview**, **Learning Hub**, **Vocabulary**, **Daily Plan** và **Settings**; tab **Tập dịch văn bản** được thêm riêng. Dashboard học từ vựng, flashcard, Calendar và Statistics được đặt bên trong tab **Vocabulary**, không thay thế các tab hiện có. Mục tiêu mặc định là 10 từ mới và 20 lượt ôn mỗi ngày; có thể đổi trong Settings. Review chỉ lấy số từ trong giới hạn mục tiêu còn lại, nên từ quá hạn không bị dồn thành yêu cầu học bù trong một ngày.
+Các tab chính gồm **Overview**, **Learning Hub**, **Vocabulary**, **TOPIC**, **Daily Plan**, **Translation practice** và **Settings**. Trong **Vocabulary** có bộ lọc topic; trang **TOPIC** cho phép chọn nhóm ở thanh cuộn bên trái rồi học từ/cụm từ của nhóm. Danh mục topic mặc định bằng tiếng Anh và có thể mở rộng bằng nút **+** khi thêm từ. Dashboard học từ vựng, flashcard, Calendar và Statistics được đặt bên trong tab **Vocabulary**. Mục tiêu mặc định là 10 từ mới và 20 lượt ôn mỗi ngày; có thể đổi trong Settings. Review chỉ lấy số từ trong giới hạn mục tiêu còn lại, nên từ quá hạn không bị dồn thành yêu cầu học bù trong một ngày.
 
-Trong **Vocabulary**, mở phiên học để lật thẻ qua lại, xem nghĩa rồi chấm Again, Hard, Good hoặc Easy. Mỗi lượt chấm được lưu thành lịch sử riêng và cập nhật ngày ôn tiếp theo. Phần **Calendar** xem theo tháng, tuần hoặc ngày; chọn ngày để xem từ mới, lượt ôn, kết quả và thời gian. Màu đỏ chỉ đánh dấu ngày bỏ lỡ đã qua kể từ khi bắt đầu theo dõi. **Statistics** tổng hợp dữ liệu học và ôn thực tế.
+Trong **Vocabulary**, mở phiên học để lật thẻ qua lại, xem nghĩa rồi chấm Again, Hard, Good hoặc Easy. Mỗi lượt chấm được lưu thành lịch sử riêng và cập nhật ngày ôn tiếp theo. Phần **Calendar** xem theo tháng, tuần hoặc ngày; chọn ngày để xem từ mới, lượt ôn, kết quả và thời gian. **Statistics** tổng hợp dữ liệu học và ôn thực tế. Khi nhập Excel, có thể dùng file có tiêu đề hoặc danh sách đơn giản không có tiêu đề (mỗi dòng là một từ/cụm từ).
 
 ## Đồng bộ dữ liệu giữa nhiều thiết bị
 

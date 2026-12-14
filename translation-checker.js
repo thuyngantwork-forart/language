@@ -557,14 +557,14 @@
         textarea{min-height:110px;resize:vertical}.source-input{min-height:300px}.source-input.expanded{min-height:65vh}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
         button{font:inherit;font-weight:650;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:var(--ac);color:#fff}
         button.secondary{background:transparent;color:var(--ac);border:1px solid var(--ac)}button:disabled{opacity:.55;cursor:wait}
-        .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}.meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.source{background:var(--acbg);border-left:4px solid var(--ac);padding:10px 12px;border-radius:8px;white-space:pre-wrap}.revision{border-left:3px solid var(--ok);background:var(--soft);padding:9px 12px;margin-top:8px;border-radius:8px;white-space:pre-wrap}
+        .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}.meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.source{background:var(--acbg);border-left:4px solid var(--ac);padding:10px 12px;border-radius:8px;white-space:pre-wrap}.revision{border-left:3px solid var(--ok);background:var(--soft);padding:9px 12px;margin-top:8px;border-radius:8px;white-space:pre-wrap}.translation-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.translation-cell{min-width:0;padding:10px;border:1px solid var(--bd);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.source-text,.translation-text{margin-top:5px}.translation-legend{margin-top:8px}.translation-correct{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent);border-radius:3px}.translation-incorrect{color:var(--bad);text-decoration:underline;text-decoration-color:var(--bad);text-decoration-thickness:2px;text-underline-offset:2px}.issue-list{margin-top:10px}
         .score{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 18px}.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--ac)}
         .big{font-size:2.4rem;font-weight:800;color:var(--ac);line-height:1}.result-head{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
         .item{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:8px}.major{color:var(--bad);font-weight:700}.minor{color:var(--wa);font-weight:700}.ok{color:var(--ok);font-weight:700}
         .tag{display:inline-block;font-size:.72rem;color:var(--mu);border:1px solid var(--bd);border-radius:99px;padding:0 9px;margin-right:6px}
         .quote{text-decoration:line-through}.fix{color:var(--ok);font-weight:600}.error{color:var(--bad);margin-top:8px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}
         th,td{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left;vertical-align:top}a{color:var(--ac)}
-        @media(max-width:640px){.grid,.meta-grid{grid-template-columns:1fr}}
+        @media(max-width:640px){.grid,.meta-grid,.translation-row{grid-template-columns:1fr}}
       `;
       const error = draft.error ? `<p class="error" role="alert">${escapeHtml(draft.error)}</p>` : '';
       const notice = draft.notice ? `<p class="muted" role="status">${escapeHtml(draft.notice)}</p>` : '';
@@ -619,17 +619,46 @@
         const index = Number(item.i);
         const source = draft.segments[index];
         if (!source) return '';
+        const translation = this.highlightTranslation(source.translation, item.issues || []);
         const issues = (item.issues || []).map(issue => {
           const severity = ['major', 'minor', 'ok'].includes(issue.severity) ? issue.severity : 'minor';
           const severityLabel = { major: 'Lỗi nặng', minor: 'Lỗi nhẹ', ok: 'Tốt' }[severity];
           return `<div style="margin-top:7px"><span class="${severity}">${severityLabel}</span> <span class="tag">${escapeHtml(issue.type)}</span>
-            ${issue.quote ? `<div><span class="${severity === 'ok' ? 'fix' : 'quote'}">${escapeHtml(issue.quote)}</span>${issue.fix && severity !== 'ok' ? ` → <span class="fix">${escapeHtml(issue.fix)}</span>` : ''}</div>` : ''}
+            ${issue.fix && severity !== 'ok' ? `<div><strong>Suggested correction:</strong> <span class="fix">${escapeHtml(issue.fix)}</span></div>` : ''}
             ${issue.why ? `<div>${escapeHtml(issue.why)}</div>` : ''}</div>`;
         }).join('');
-        return `<div class="item"><div class="muted">Đoạn ${index + 1}: ${escapeHtml(source.source.slice(0, 240))}${source.source.length > 240 ? '…' : ''}</div>
-          <div class="muted">Bản dịch của bạn: ${escapeHtml(source.translation)}</div>${issues}${item.better ? `<p style="margin:8px 0 0"><strong>Gợi ý:</strong> ${escapeHtml(item.better)}</p>` : ''}
-          ${item.revised ? `<div class="revision"><strong>Bản chỉnh sửa gợi ý:</strong><div>${escapeHtml(item.revised)}</div></div>` : ''}</div>`;
+        return `<div class="item"><div class="translation-row"><div class="translation-cell"><strong>Original</strong><div class="source-text">${escapeHtml(source.source)}</div></div>
+          <div class="translation-cell"><strong>Your translation</strong><div class="translation-text">${translation}</div></div>
+          <div class="translation-cell"><strong>Suggested translation</strong><div class="revision">${escapeHtml(item.revised || '')}</div></div></div>
+          <div class="muted translation-legend"><span class="translation-correct">Green: accurate</span> · <span class="translation-incorrect">Red underline: revise</span></div>
+          ${issues ? `<div class="issue-list">${issues}</div>` : ''}</div>`;
       }).join('');
+    }
+
+    highlightTranslation(text, issues) {
+      const source = String(text || '');
+      const candidates = [];
+      for (const issue of issues) {
+        const quote = String(issue.quote || '').trim();
+        if (!quote) continue;
+        const start = source.toLocaleLowerCase().indexOf(quote.toLocaleLowerCase());
+        if (start < 0) continue;
+        candidates.push({
+          start,
+          end: start + quote.length,
+          className: issue.severity === 'ok' ? 'translation-correct' : 'translation-incorrect',
+        });
+      }
+      candidates.sort((a, b) => a.start - b.start || b.end - a.end);
+      let cursor = 0;
+      let html = '';
+      for (const match of candidates) {
+        if (match.start < cursor) continue;
+        html += escapeHtml(source.slice(cursor, match.start));
+        html += `<span class="${match.className}">${escapeHtml(source.slice(match.start, match.end))}</span>`;
+        cursor = match.end;
+      }
+      return html + escapeHtml(source.slice(cursor));
     }
 
     vocabMarkup(words, scope) {
@@ -649,8 +678,8 @@
           ? `<input type="checkbox" data-vocab-select data-vocab-key="${escapeHtml(key)}" aria-label="Chọn ${escapeHtml(word.word)}" ${draft.selectedVocab[key] ? 'checked' : ''}>`
           : '';
         const assessment = scope === 'extracted'
-          ? `<span class="tag">${escapeHtml(word.difficulty || 'Từ mới')}</span>`
-          : `<span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div>`;
+          ? `<span class="tag">${escapeHtml(word.difficulty || 'Từ mới')}</span>${word.mistakes ? `<div class="muted">Common mistakes: ${escapeHtml(word.mistakes)}</div>` : ''}`
+          : `<span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div>${word.mistakes ? `<div class="muted">Common mistakes: ${escapeHtml(word.mistakes)}</div>` : ''}`;
         return `<tr><td>${checkbox}</td><td><strong>${escapeHtml(word.word)}</strong><div class="muted">${escapeHtml([word.pos, word.cefr].filter(Boolean).join(' · '))}</div></td>
           <td>${escapeHtml(word.sense || word.meaningVi)}</td><td>${escapeHtml(word.rendering || word.translation || word.meaningVi)}</td><td>${assessment}</td>
           <td><a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener noreferrer">Cambridge</a> · <a href="https://www.ldoceonline.com/dictionary/${slug}" target="_blank" rel="noopener noreferrer">Longman</a></td><td>${addButton}</td></tr>`;
