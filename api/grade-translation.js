@@ -137,7 +137,7 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
   let upstream;
   let providerStatus = '';
   let retriedUnavailable = false;
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
   const startedAt = Date.now();
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;

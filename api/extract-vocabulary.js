@@ -101,7 +101,7 @@ Chỉ trả về JSON, không markdown:
 {"level":"B1","topic":"Education & Learning","summary":"nhận xét ngắn bằng tiếng Việt","vocab":[{"word":"","pos":"","topic":"","cefr":"","meaningEn":"","meaningVi":"","pronunciation":"","wordFamilies":"","collocations":"","synonyms":"","antonyms":"","relatedWords":"","example":"","translation":"","context":"","mistakes":"","difficulty":"Medium","wordFormation":"","prefix":"","suffix":"","plural":"","conjugation":""}]}`;
 
   let upstream;
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
   const startedAt = Date.now();
   try {
     upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {

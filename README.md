@@ -28,7 +28,7 @@ Tab **Translation practice** cho phép chọn chiều Anh → Việt hoặc Vi�
    - `GEMINI_API_KEY`: key tạo ở Google AI Studio.
    - `SUPABASE_URL`: cùng Project URL đang dùng trong `SUPABASE_CONFIG`.
    - `SUPABASE_PUBLISHABLE_KEY`: cùng publishable key đang dùng trong `SUPABASE_CONFIG`.
-   - `GEMINI_MODEL` (không bắt buộc): mặc định `gemini-3.8-flash`.
+   - `GEMINI_MODEL` (không bắt buộc): mặc định `gemini-4-hydrogen`, model ổn định có hỗ trợ structured output.
 3. Chọn môi trường cần dùng (Production, Preview hoặc Development) và lưu.
 4. Vào **Deployments**, redeploy ứng dụng để nạp các biến mới.
 5. Đăng nhập website, mở tab **Translation practice**, chọn chiều dịch, tải/dán văn bản; dùng **AI chọn từ mới trong bài & ước tính CEFR** nếu muốn nhận gợi ý từ vựng, trình độ và chủ đề.
