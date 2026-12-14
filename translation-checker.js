@@ -91,12 +91,19 @@
       this.shadowRoot.addEventListener('change', event => this.handleChange(event));
       this.shadowRoot.addEventListener('click', event => this.handleClick(event));
       this.shadowRoot.addEventListener('mouseup', event => this.captureSourceSelection(event));
+      this.shadowRoot.addEventListener('pointerup', event => this.captureSourceSelection(event));
       this.shadowRoot.addEventListener('touchend', event => this.captureSourceSelection(event));
       this.shadowRoot.addEventListener('keyup', event => this.captureSourceSelection(event));
+      this.handleSelectionChange = () => this.captureSourceSelection();
     }
 
     connectedCallback() {
+      this.ownerDocument.addEventListener('selectionchange', this.handleSelectionChange);
       this.render();
+    }
+
+    disconnectedCallback() {
+      this.ownerDocument.removeEventListener('selectionchange', this.handleSelectionChange);
     }
 
     handleInput(event) {
@@ -290,15 +297,20 @@
     }
 
     captureSourceSelection(event) {
-      const selection = window.getSelection?.();
+      const selection = this.shadowRoot.getSelection?.()
+        || this.ownerDocument.getSelection?.()
+        || window.getSelection?.();
       const selectedText = selection?.toString().trim().replace(/\s+/g, ' ');
-      const anchor = selection?.anchorNode;
+      const range = selection?.getComposedRanges?.({ shadowRoots: [this.shadowRoot] })?.[0]
+        || (selection?.rangeCount ? selection.getRangeAt(0) : null);
+      const anchor = range?.startContainer || selection?.anchorNode;
       const anchorElement = anchor?.nodeType === 1 ? anchor : anchor?.parentElement;
-      const focus = selection?.focusNode;
+      const focus = range?.endContainer || selection?.focusNode;
       const focusElement = focus?.nodeType === 1 ? focus : focus?.parentElement;
       const button = this.shadowRoot.querySelector('#add-source-selection');
       if (!button) return;
-      if (event?.target?.closest('#add-source-selection')) return;
+      if (event?.target?.closest?.('#add-source-selection')) return;
+      if (this.shadowRoot.activeElement === button) return;
       if (!selectedText || !anchorElement?.closest('.original-text') || !focusElement?.closest('.original-text') || selectedText.length > 120) {
         button.hidden = true;
         return;
@@ -316,7 +328,8 @@
         draft.notice = `“${word}” đã có trong danh sách từ vựng của bài.`;
       } else {
         draft.sourceVocabulary.push({ word, pos: '', pronunciation: '', meaningVi: '', example: '' });
-        draft.notice = `Đã thêm “${word}” từ bài gốc. Có thể tick để lưu vào Vocabulary.`;
+        draft.selectedVocab[word.toLocaleLowerCase()] = true;
+        draft.notice = `Đã thêm và chọn “${word}”. Nhấn “Lưu từ đã chọn vào Vocabulary” để lưu.`;
       }
       this.render();
     }
@@ -441,11 +454,15 @@
         key,
         Math.round(results.reduce((sum, result) => sum + Number(result.scores[key] || 0), 0) / results.length),
       ]));
+      const segmentSummaries = results.flatMap((result, index) => {
+        const summary = String(result.summary || '').trim();
+        return summary ? [`Đoạn ${index + 1}: ${summary}`] : [];
+      });
       draft.result = {
         scores,
-        summary: `Đã chấm đủ ${results.length} đoạn.`,
+        summary: [`Tổng kết toàn bài gồm ${results.length} đoạn.`, ...segmentSummaries].join('\n'),
         segments: results.flatMap(result => result.segments || []).sort((a, b) => a.i - b.i),
-        vocab: results.flatMap(result => result.vocab || []).slice(0, 40),
+        vocab: this.gradedVocabularyList().slice(0, 40),
         tip: [...new Set(results.map(result => result.tip).filter(Boolean))].slice(0, 5).join(' '),
       };
       draft.stage = 'results';
@@ -460,7 +477,9 @@
           ? draft.extractedVocab
           : button.dataset.vocabScope === 'source'
             ? draft.sourceVocabulary
-          : draft.segmentResults[draft.currentIndex]?.vocab;
+            : button.dataset.vocabScope === 'graded'
+              ? this.gradedVocabularyList()
+              : draft.segmentResults[draft.currentIndex]?.vocab;
       const word = source?.[Number(button.dataset.vocabIndex)];
       const key = String(word?.word || '').trim().toLowerCase();
       if (!key) {
@@ -502,7 +521,9 @@
           ? draft.extractedVocab || []
           : scope === 'source'
             ? draft.sourceVocabulary || []
-          : draft.segmentResults[draft.currentIndex]?.vocab || [];
+            : scope === 'graded'
+              ? this.gradedVocabularyList()
+              : draft.segmentResults[draft.currentIndex]?.vocab || [];
       const selected = [...new Map(words
         .filter(word => draft.selectedVocab[String(word.word || '').trim().toLowerCase()])
         .map(word => [String(word.word || '').trim().toLowerCase(), word])).values()];
@@ -688,10 +709,24 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    gradedVocabularyList() {
+      const byWord = new Map();
+      draft.segmentResults.flatMap(result => result?.vocab || []).forEach(word => {
+        const term = String(word?.word || '').trim();
+        if (!term) return;
+        const key = term.toLocaleLowerCase();
+        const prior = byWord.get(key);
+        byWord.set(key, prior
+          ? { ...word, ...Object.fromEntries(Object.entries(prior).filter(([, value]) => value)) }
+          : { ...word, word: term });
+      });
+      return [...byWord.values()];
+    }
+
     vocabularyList() {
       const extracted = (draft.extractedVocab || []).map(word => ({ ...word, word: String(word.word || '').trim() })).filter(word => word.word);
       const byWord = new Map();
-      [...draft.sourceVocabulary, ...extracted].forEach(word => {
+      [...draft.sourceVocabulary, ...extracted, ...this.gradedVocabularyList()].forEach(word => {
         const key = word.word.toLocaleLowerCase();
         const prior = byWord.get(key);
         byWord.set(key, prior ? { ...word, ...Object.fromEntries(Object.entries(prior).filter(([, value]) => value)) } : word);
@@ -737,6 +772,7 @@
 
     studySheetMarkup() {
       const words = this.vocabularyList();
+      const gradedVocab = this.gradedVocabularyList();
       const complete = draft.segments.length > 0 && draft.segmentResults.every(Boolean);
       const sourceLanguage = draft.direction === 'en-vi' ? 'English' : 'Tiếng Việt';
       const targetLanguage = draft.direction === 'en-vi' ? 'Tiếng Việt' : 'English';
@@ -772,9 +808,10 @@
           <button class="secondary" id="add-source-selection" data-action="add-source-selection" hidden>+ Thêm phần đang bôi chọn vào từ vựng</button>
         </nav>
         <div class="sheet-columns"><div class="column-heading">${sourceLanguage} · Văn bản gốc</div><div class="column-heading">${targetLanguage} · Luyện dịch &amp; hiệu đính</div></div>
-        <p class="selection-hint">Bôi đen từ/cụm từ trong bài gốc để thêm mục ngoài danh sách AI; sau đó tick để lưu vào Vocabulary.</p>
+        <p class="selection-hint">Bôi đen từ/cụm từ ở cột bài gốc; nút “+ Thêm” sẽ hiện trên thanh công cụ. Từ đã thêm sẽ được chọn sẵn, nhấn nút lưu bên dưới để đưa vào Vocabulary.</p>
         <div class="sheet-body">${rows || '<p class="muted">Chưa có đoạn văn bản. Hãy quay lại để nhập bài.</p>'}</div>
         ${this.selectedSourceVocabularyMarkup()}
+        ${gradedVocab.length ? `<section class="source-vocabulary"><h2>Từ mới AI gợi ý sau khi chấm (${gradedVocab.length})</h2><p class="muted">Từ vựng được gom từ các đoạn đã chấm. Tick từ muốn thêm vào Vocabulary.</p>${this.vocabMarkup(gradedVocab, 'graded')}</section>` : ''}
         ${words.length ? `<details class="vocab-reference"><summary>Danh sách từ vựng (${words.length})</summary><div class="vocab-reference-list">${words.map(word => `<span><strong>${escapeHtml(word.word)}</strong>${word.pronunciation ? ` <em>${escapeHtml(word.pronunciation)}</em>` : ''}${word.meaningVi ? ` — <span class="vocab-meaning">${escapeHtml(word.meaningVi)}</span>` : ''}</span>`).join('')}</div></details>` : ''}
         ${draft.progress ? `<p class="muted" role="status">${escapeHtml(draft.progress)}</p>` : ''}`;
     }
@@ -791,7 +828,7 @@
         button.secondary{background:transparent;color:var(--ac);border:1px solid var(--ac)}button:disabled{opacity:.55;cursor:wait}
         .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}.meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.source{background:var(--acbg);border-left:4px solid var(--ac);padding:10px 12px;border-radius:8px;white-space:pre-wrap}.revision{border-left:3px solid var(--ok);background:var(--soft);padding:9px 12px;margin-top:8px;border-radius:8px;white-space:pre-wrap}.translation-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.translation-cell{min-width:0;padding:10px;border:1px solid var(--bd);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.source-text,.translation-text{margin-top:5px}.translation-legend{margin-top:8px}.translation-correct{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent);border-radius:3px}.translation-incorrect{color:var(--bad);text-decoration:underline;text-decoration-color:var(--bad);text-decoration-thickness:2px;text-underline-offset:2px}.issue-list{margin-top:10px}
         .score{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 18px}.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--ac)}
-        .big{font-size:2.4rem;font-weight:800;color:var(--ac);line-height:1}.result-head{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+        .big{font-size:2.4rem;font-weight:800;color:var(--ac);line-height:1}.result-head{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.result-summary{white-space:pre-line}
         .item{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:8px}.major{color:var(--bad);font-weight:700}.minor{color:var(--wa);font-weight:700}.ok{color:var(--ok);font-weight:700}
         .tag{display:inline-block;font-size:.72rem;color:var(--mu);border:1px solid var(--bd);border-radius:99px;padding:0 9px;margin-right:6px}
         .quote{text-decoration:line-through}.fix{color:var(--ok);font-weight:600}.error{color:var(--bad);margin-top:8px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}
@@ -938,7 +975,7 @@
       }).join('');
       const segmentMarkup = this.segmentMarkup(result.segments || []);
       const vocab = result.vocab?.length ? this.vocabMarkup(result.vocab, 'summary') : '';
-      return `<section class="card"><h2>3. Kết quả</h2><div class="result-head"><div><div class="big">${total}</div><div class="muted">/ 100</div></div><p>${escapeHtml(result.summary)}</p></div>
+      return `<section class="card"><h2>3. Kết quả</h2><div class="result-head"><div><div class="big">${total}</div><div class="muted">/ 100</div></div><p class="result-summary">${escapeHtml(result.summary)}</p></div>
         <div class="row"><button data-action="copy-revision">Sao chép toàn bộ bản gợi ý</button>
         <button class="secondary" data-action="export-word">Tải Word .doc · English | bản dịch của bạn | bản AI gợi ý</button><button class="secondary" data-action="save-article">Lưu bài</button></div>
         <div class="score">${scoreMarkup}</div><h3>Nhận xét từng đoạn</h3>${segmentMarkup || '<p class="muted">Không có nhận xét theo đoạn.</p>'}

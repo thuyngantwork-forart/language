@@ -59,7 +59,7 @@
 @media(max-width:760px){.stats-charts{grid-template-columns:1fr}.calendar-day{min-height:58px;padding:5px 2px}.calendar-day .day-count{font-size:9px}}
 @media print{.tabs{display:none!important}.shell{padding-bottom:0}}
 .logo-showcase{text-align:center;background:var(--bg)}.logo-showcase img{display:block;width:min(100%,360px);height:auto;margin:8px auto 16px}.logo-showcase .btn{display:inline-block;text-decoration:none}.source-selection-help{font-size:12px;color:var(--muted)}.bar i,.mini-chart i,.chart-bar i{background:var(--primary)!important}.chart-bar:hover i{box-shadow:0 5px 12px #304B8E33}
-.cloud-login{max-width:420px;margin:0 auto}.cloud-login h2{font-size:24px;margin-bottom:20px}.cloud-login .field{margin-bottom:16px}.cloud-login input{padding:11px 12px}.cloud-login-links{display:flex;justify-content:flex-end;margin:-5px 0 16px}.cloud-login-link{border:0;background:none;color:var(--primary);padding:4px 0;text-decoration:underline}.cloud-login-submit{width:100%;padding:11px 12px}.cloud-login-register{text-align:center;margin:16px 0 0}.cloud-login-status[hidden]{display:none}
+.top[hidden],.tabs[hidden]{display:none!important}.auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px}.auth-card{width:min(100%,480px);padding:28px}.cloud-login{max-width:420px;margin:0 auto}.cloud-login h2{font-size:24px;margin-bottom:20px}.cloud-login .field{margin-bottom:16px}.cloud-login input{padding:11px 12px}.cloud-login-links{display:flex;justify-content:flex-end;margin:-5px 0 16px}.cloud-login-link{border:0;background:none;color:var(--primary);padding:4px 0;text-decoration:underline}.cloud-login-submit{width:100%;padding:11px 12px}.cloud-login-register{text-align:center;margin:16px 0 0}.cloud-login-status[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -318,6 +318,9 @@ function updateCloudStatus(){
  if(status){status.textContent=cloudUser?`${cloudStatus} · ${cloudUser.email}`:cloudStatus;status.hidden=!cloudStatus}
 }
 function cloudErrorMessage(error){return error?.message||'Lỗi không xác định khi đồng bộ.'}
+function cloudLoginScreenMarkup(){
+ return `<div class="auth-screen"><section class="card auth-card"><form class="cloud-login" onsubmit="event.preventDefault();submitCloudAuth()"><h2>${cloudAuthMode==='signup'?'Create account':'Welcome back!'}</h2><div class="field"><label for="cloudEmail">Email</label><input id="cloudEmail" type="email" autocomplete="username" required></div><div class="field"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="${cloudAuthMode==='signup'?'new-password':'current-password'}" required></div>${cloudAuthMode==='login'?'<div class="cloud-login-links"><button class="cloud-login-link" type="button" onclick="sendCloudPasswordReset()">Forgot password?</button></div>':''}<button class="btn primary cloud-login-submit" type="submit">${cloudAuthMode==='signup'?'Register':'Login'}</button><p class="cloud-login-register">${cloudAuthMode==='signup'?'Already have an account?':'Don&#39;t have an account?'} <button class="cloud-login-link" type="button" onclick="setCloudAuthMode('${cloudAuthMode==='signup'?'login':'signup'}')">${cloudAuthMode==='signup'?'Login':'Register'}</button></p></form><div class="notice cloud-login-status" id="cloudStatus" role="status" style="margin-top:12px" ${cloudStatus?'':'hidden'}>${esc(cloudStatus)}</div></section></div>`;
+}
 function setCloudAuthMode(mode){
  cloudAuthMode=mode;
  cloudStatus='';
@@ -463,7 +466,20 @@ async function initializeCloudSync(){
 }
 function renderTabs(){ $('#tabs').innerHTML=TABS.map(([id,name])=>`<button class="${tab===id?'on':''}" data-tab="${id}">${name}</button>`).join('')}
 function navigateTo(target){tab=target;render()}
-function render(){rescheduleUnfinishedTasks();const theme=state.profile.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):state.profile.theme||'light';document.documentElement.dataset.theme=theme;$('#greeting').textContent=state.profile.name?`Xin chào, ${state.profile.name}`:'LANGUAGE JOURNEY';const dueCount=dueVocabulary().filter(v=>filterLang==='all'||v.languageId===filterLang).length;document.title=dueCount?`(${dueCount}) FELINA — Language Journey`:'FELINA — Language Journey';renderTabs();$('#view').innerHTML=(dueCount&&tab!=='vocabulary'?`<div class="review-banner"><div><strong>🔔 ${dueCount} vocabulary words need review</strong><div class="muted">Keep your spaced-repetition schedule on track.</div></div><button class="btn primary" onclick="tab='vocabulary';render();startReviewSession()">Review now</button></div>`:'')+views[tab]();bindFilters();bindReviewFilters()}
+function render(){
+ const authOnly=!cloudUser;
+ $('.top').hidden=authOnly;$('#tabs').hidden=authOnly;
+ if(authOnly){$('#view').innerHTML=cloudLoginScreenMarkup();return}
+ rescheduleUnfinishedTasks();
+ const theme=state.profile.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):state.profile.theme||'light';
+ document.documentElement.dataset.theme=theme;
+ $('#greeting').textContent=state.profile.name?`Xin chào, ${state.profile.name}`:'LANGUAGE JOURNEY';
+ const dueCount=dueVocabulary().filter(v=>filterLang==='all'||v.languageId===filterLang).length;
+ document.title=dueCount?`(${dueCount}) FELINA — Language Journey`:'FELINA — Language Journey';
+ renderTabs();
+ $('#view').innerHTML=(dueCount&&tab!=='vocabulary'?`<div class="review-banner"><div><strong>🔔 ${dueCount} vocabulary words need review</strong><div class="muted">Keep your spaced-repetition schedule on track.</div></div><button class="btn primary" onclick="tab='vocabulary';render();startReviewSession()">Review now</button></div>`:'')+views[tab]();
+ bindFilters();bindReviewFilters();
+}
 function monthLogs(){return state.learningEntries.filter(x=>x.date?.startsWith(monthView)&& (filterLang==='all'||x.languageId===filterLang))}
 function startOfWeek(date=new Date()){const d=new Date(date);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
 function dateRange(days=7){const start=startOfWeek(),end=new Date(start);end.setDate(end.getDate()+days);return [dateKey(start),dateKey(end)]}
