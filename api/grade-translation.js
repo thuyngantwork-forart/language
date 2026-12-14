@@ -10,13 +10,14 @@ const MAX_SCORE = {
 };
 const DIRECTIONS = new Set(['en-vi', 'vi-en']);
 const VOCAB_TOPICS = [
-  'Advertising', 'Art', 'Business and Money', 'Communication and Personality',
-  'Criminal Justice', 'Development', 'Economics', 'Education', 'Environment',
-  'Equality', 'Family and Children', 'Food', 'Gender', 'Globalization',
-  'Government Spending', 'Health', 'History and Culture', 'Language',
-  'Media and Advertising', 'Public Transport', 'Reading', 'Society Problems',
-  'Space Exploration', 'Sport', 'Technology', 'Today Phenomenon',
-  'Travel', 'Water and Oceans', 'Work',
+  'Education & Learning', 'Environment & Climate', 'Technology & Digital Life',
+  'Health & Well-being', 'Work & Employment', 'Economy & Consumerism',
+  'Cities & Urban Life', 'Transport & Mobility', 'Crime & Justice',
+  'Government & Policy', 'Media & Advertising', 'Housing & Communities',
+  'Energy & Resources', 'Equality & Social Change', 'Language & Communication',
+  'Population & Migration', 'Sport & Active Lifestyles', 'Oceans & Water',
+  'Personal Finance & Household Life', 'Culture & Heritage', 'Globalisation & Trade',
+  'Science & Research', 'Family & Children', 'Food & Agriculture', 'Tourism & Travel',
 ];
 
 function send(res, status, payload) {

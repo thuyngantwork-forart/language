@@ -29,7 +29,7 @@
 @media(max-width:760px){.shell{padding:12px}.top{align-items:flex-start}.top .actions{max-width:54%}.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.two,.three,.todo-input,.weekly-task,.quick-task,.preview-summary,.allocation-summary,.distribution-row,.vocab-grid,.form-grid,.language-fields,.review-tracking,.topic-layout{grid-template-columns:1fr}.topic-sidebar{position:static;max-height:36vh}.filters input,.filters select{width:100%}.brand .muted{display:none}.review-answer{grid-template-columns:1fr 1fr}.heatmap{gap:3px}.heat{padding:4px}.heat strong{font-size:11px}.task-grid,.report-grid,.comparison{grid-template-columns:1fr}.chart{overflow-x:auto;grid-template-columns:repeat(31,minmax(28px,1fr))}.donut-wrap{flex-direction:column}.mini-heatmap{grid-template-columns:repeat(26,minmax(5px,1fr))}}
 @media print{body{background:#fff}.tabs,.top .actions,.filters,.btn{display:none!important}.shell{max-width:none;padding:0}.card{break-inside:avoid;box-shadow:none}.grid{display:block}.card{margin-bottom:10px}}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.topic-layout{display:grid;grid-template-columns:minmax(210px,280px) minmax(0,1fr);gap:12px}.topic-sidebar{max-height:70vh;overflow-y:auto;align-self:start;position:sticky;top:12px}.topic-option{display:flex;width:100%;justify-content:space-between;text-align:left;margin:3px 0}.topic-option.active{background:var(--primary);color:#fff}.topic-word{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.topic-word:first-child{border-top:0}
+.topic-layout{display:grid;grid-template-columns:minmax(210px,280px) minmax(0,1fr);gap:12px}.topic-sidebar{max-height:70vh;overflow-y:auto;align-self:start;position:sticky;top:12px}.topic-list-row{display:flex;gap:4px;align-items:center;margin:3px 0}.topic-option{display:flex;flex:1;width:100%;justify-content:space-between;text-align:left}.topic-option.active{background:var(--primary);color:#fff}.topic-delete{padding:6px 10px}.topic-word{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.topic-word:first-child{border-top:0}
 .calendar-head,.calendar-day{min-width:0;text-align:center}
 .calendar-head{padding:5px 0;color:var(--muted);font-size:12px}
 .calendar-day{min-height:78px;border:1px solid var(--line);border-radius:11px;padding:7px 3px;background:var(--bg);color:var(--text)}
@@ -82,7 +82,63 @@ const SKILLS=['Listening','Speaking','Reading','Writing','Grammar','Vocabulary',
 const SKILL_VI={Listening:'Nghe',Speaking:'Nói',Reading:'Đọc',Writing:'Viết',Grammar:'Ngữ pháp',Vocabulary:'Từ vựng',Pronunciation:'Phát âm'};
 const TYPES=['Reading','Listening','Speaking','Writing','Grammar','Vocabulary','Pronunciation','Course','Video','Podcast','Book','Other'];
 const STATUS=['New','Learning','Known','Mastered'];
-const VOCAB_TOPICS=['Advertising','Art','Business and Money','Communication and Personality','Criminal Justice','Development','Economics','Education','Environment','Equality','Family and Children','Food','Gender','Globalization','Government Spending','Health','History and Culture','Language','Media and Advertising','Public Transport','Reading','Society Problems','Space Exploration','Sport','Technology','Today Phenomenon','Travel','Water and Oceans','Work'];
+const VOCAB_TOPICS=['Education & Learning','Environment & Climate','Technology & Digital Life','Health & Well-being','Work & Employment','Economy & Consumerism','Cities & Urban Life','Transport & Mobility','Crime & Justice','Government & Policy','Media & Advertising','Housing & Communities','Energy & Resources','Equality & Social Change','Language & Communication','Population & Migration','Sport & Active Lifestyles','Oceans & Water','Personal Finance & Household Life','Culture & Heritage','Globalisation & Trade','Science & Research','Family & Children','Food & Agriculture','Tourism & Travel'];
+const LEGACY_VOCAB_TOPIC_ALIASES={
+ advertising:'Media & Advertising',art:'Culture & Heritage','business and money':'Economy & Consumerism',
+ 'communication and personality':'Language & Communication','criminal justice':'Crime & Justice',
+ development:'Cities & Urban Life',economics:'Economy & Consumerism',education:'Education & Learning',
+ environment:'Environment & Climate',equality:'Equality & Social Change','family and children':'Family & Children',
+ food:'Food & Agriculture',gender:'Equality & Social Change',globalization:'Globalisation & Trade',
+ 'government spending':'Government & Policy',health:'Health & Well-being','history and culture':'Culture & Heritage',
+ language:'Language & Communication','media and advertising':'Media & Advertising',
+ 'public transport':'Transport & Mobility',reading:'Education & Learning','society problems':'Equality & Social Change',
+ 'space exploration':'Science & Research',sport:'Sport & Active Lifestyles',technology:'Technology & Digital Life',
+ 'today phenomenon':'Equality & Social Change',travel:'Tourism & Travel','water and oceans':'Oceans & Water',work:'Work & Employment',
+ 'daily life':'Personal Finance & Household Life','food & dining':'Food & Agriculture',shopping:'Economy & Consumerism',
+ 'work & business':'Work & Employment',family:'Family & Children',friends:'Language & Communication',
+ hobbies:'Culture & Heritage',news:'Media & Advertising',sports:'Sport & Active Lifestyles','movies & tv':'Media & Advertising',
+ music:'Culture & Heritage',transportation:'Transport & Mobility',housing:'Housing & Communities',emotions:'Health & Well-being',
+ 'nghe thuat':'Culture & Heritage','kinh doanh va tien':'Economy & Consumerism',
+ 'giao tiep va tinh cach':'Language & Communication','tu phap hinh su':'Crime & Justice','phat trien':'Cities & Urban Life',
+ 'kinh te':'Economy & Consumerism','giao duc':'Education & Learning','moi truong':'Environment & Climate',
+ 'binh dang':'Equality & Social Change','gia dinh va tre em':'Family & Children','do an':'Food & Agriculture',
+ 'thuc pham':'Food & Agriculture','gioi tinh':'Equality & Social Change','toan cau hoa':'Globalisation & Trade',
+ 'toan cau hoa va thuong mai':'Globalisation & Trade','chi tieu chinh phu':'Government & Policy',
+ 'suc khoe':'Health & Well-being','lich su va van hoa':'Culture & Heritage','ngon ngu':'Language & Communication',
+ 'truyen thong va quang cao':'Media & Advertising','giao thong cong cong':'Transport & Mobility',
+ 'van de xa hoi':'Equality & Social Change','kham pha khong gian':'Science & Research',
+ 'the thao':'Sport & Active Lifestyles','cong nghe':'Technology & Digital Life','hien tuong ngay nay':'Equality & Social Change',
+ 'du lich':'Tourism & Travel','nuoc va dai duong':'Oceans & Water','cong viec':'Work & Employment',
+ 'nang luong va tai nguyen':'Energy & Resources','dan so va di cu':'Population & Migration',
+ 'nha o va cong dong':'Housing & Communities'
+};
+const VOCAB_TOPIC_KEYWORDS=[
+ ['Education & Learning',['education','learning','school','study','reading','academic','student','classroom','exam','course','teacher','giáo dục','học tập']],
+ ['Environment & Climate',['environment','climate','weather','pollution','conservation','global warming','sustainability','môi trường','khí hậu']],
+ ['Technology & Digital Life',['technology','digital','internet','software','computer','smartphone','artificial intelligence','online','công nghệ','kỹ thuật số']],
+ ['Health & Well-being',['health','wellbeing','well-being','medical','medicine','disease','mental health','fitness','sức khỏe','y tế']],
+ ['Work & Employment',['employment','workplace','career','job','profession','salary','labor','labour','work','việc làm','nghề nghiệp']],
+ ['Economy & Consumerism',['economy','economics','consumer','consumption','business','market','shopping','trade','retail','kinh tế','tiêu dùng']],
+ ['Cities & Urban Life',['city','cities','urban','urbanisation','urbanization','development','infrastructure','đô thị','thành phố']],
+ ['Transport & Mobility',['transport','transportation','mobility','traffic','vehicle','commute','public transit','giao thông','di chuyển']],
+ ['Crime & Justice',['crime','criminal','justice','court','law','police','prison','offence','offense','tội phạm','tư pháp']],
+ ['Government & Policy',['government','policy','politics','public spending','tax','legislation','election','chính phủ','chính sách']],
+ ['Media & Advertising',['media','advertising','advertisement','news','journalism','television','social media','marketing','truyền thông','quảng cáo']],
+ ['Housing & Communities',['housing','household','home','accommodation','community','neighbourhood','neighborhood','nhà ở','cộng đồng']],
+ ['Energy & Resources',['energy','resource','renewable','electricity','fuel','mining','năng lượng','tài nguyên']],
+ ['Equality & Social Change',['equality','gender','discrimination','social change','inequality','poverty','society','bình đẳng','xã hội']],
+ ['Language & Communication',['language','communication','speaking','vocabulary','linguistic','conversation','personality','ngôn ngữ','giao tiếp']],
+ ['Population & Migration',['population','migration','immigration','demographic','refugee','dân số','di cư']],
+ ['Sport & Active Lifestyles',['sport','sports','exercise','athlete','competition','physical activity','thể thao','vận động']],
+ ['Oceans & Water',['ocean','water','marine','sea','river','coast','đại dương','nước']],
+ ['Personal Finance & Household Life',['personal finance','budget','saving','debt','spending','household','daily life','family budget','tài chính cá nhân','chi tiêu']],
+ ['Culture & Heritage',['culture','heritage','history','art','music','tradition','museum','cultural','văn hóa','lịch sử','nghệ thuật']],
+ ['Globalisation & Trade',['globalisation','globalization','global','international trade','export','import','global trade','toàn cầu hóa']],
+ ['Science & Research',['science','research','scientific','experiment','space exploration','discovery','scientist','khoa học','nghiên cứu']],
+ ['Family & Children',['family','children','child','parent','parenting','mother','father','trẻ em','gia đình']],
+ ['Food & Agriculture',['food','agriculture','farming','farm','crop','nutrition','cuisine','meal','nông nghiệp','thực phẩm']],
+ ['Tourism & Travel',['tourism','tourist','travel','journey','vacation','holiday','destination','du lịch']]
+];
 const VOCAB_FIELDS={
  english:[['pronunciation','Pronunciation (IPA)'],['wordFamilies','Word Families'],['collocations','Top Collocations'],['synonyms','Synonyms'],['antonyms','Antonyms'],['relatedWords','Related Words'],['source','Source'],['wordFormation','Word Formation'],['prefix','Prefix'],['suffix','Suffix']],
  chinese:[['chineseCharacters','Chinese Characters'],['pinyin','Pinyin (tones)'],['radical','Bộ thủ'],['strokeCount','Stroke Count'],['measureWords','Measure Words'],['hsk','HSK Level'],['wordFamilies','Word Families'],['collocations','Collocations'],['synonyms','Synonyms'],['antonyms','Antonyms'],['relatedWords','Related Words'],['source','Source']],
@@ -97,10 +153,37 @@ const CEFR_CAN_DO={
  C2:['Hiểu gần như người bản ngữ','Thảo luận chuyên môn','Viết chính xác theo ngữ cảnh','Tự điều chỉnh cách diễn đạt']
 };
 const TABS=[['overview','Overview'],['hub','Learning Hub'],['vocabulary','Vocabulary'],['topics','TOPIC'],['planner','Daily Plan'],['translation','Translation practice'],['settings','Settings']];
-const empty={version:8,profile:{name:'',dailyMinutes:60,preferredTime:'Evening',studyDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],interface:'vi',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',theme:'system',streakMinimum:15,streakFreeze:2,plannedRestDays:[],autoReschedule:false,dailyNewWords:10,reviewGoal:20,reminderTimes:['08:00','20:00'],notifications:false,hideVocabularyMeaning:false,vocabularyView:'cards',customVocabularyTopics:[]},languages:DEFAULT_LANGS.map(l=>({...l,dailyMinutes:20,monthlyVocabulary:30,monthlyHours:5,skills:['Reading','Listening','Speaking','Writing','Grammar','Vocabulary'],priorityLevel:'Medium'})),preferences:{style:'Balanced',difficulty:'Adaptive',dailyPlan:true,reminders:true,weakSkillPriority:true,adaptiveTime:true},vocabulary:[],learningEntries:[],resources:[],translationArticles:[],reviews:[],plans:[],todos:[],weeklyTasks:[],dailyTasks:[],goals:{dailyMinutes:60,dailyVocabulary:5,dailySessions:1,weeklyMinutes:300,weeklyVocabulary:25,weeklySessions:5,monthlyVocabulary:100,monthlyHours:20},customFields:{},notes:{}};
+const empty={version:8,profile:{name:'',dailyMinutes:60,preferredTime:'Evening',studyDays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],interface:'vi',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',theme:'system',streakMinimum:15,streakFreeze:2,plannedRestDays:[],autoReschedule:false,dailyNewWords:10,reviewGoal:20,reminderTimes:['08:00','20:00'],notifications:false,hideVocabularyMeaning:false,vocabularyView:'cards',customVocabularyTopics:[],deletedVocabularyTopics:[]},languages:DEFAULT_LANGS.map(l=>({...l,dailyMinutes:20,monthlyVocabulary:30,monthlyHours:5,skills:['Reading','Listening','Speaking','Writing','Grammar','Vocabulary'],priorityLevel:'Medium'})),preferences:{style:'Balanced',difficulty:'Adaptive',dailyPlan:true,reminders:true,weakSkillPriority:true,adaptiveTime:true},vocabulary:[],learningEntries:[],resources:[],translationArticles:[],reviews:[],plans:[],todos:[],weeklyTasks:[],dailyTasks:[],goals:{dailyMinutes:60,dailyVocabulary:5,dailySessions:1,weeklyMinutes:300,weeklyVocabulary:25,weeklySessions:5,monthlyVocabulary:100,monthlyHours:20},customFields:{},notes:{}};
 let state,tab='overview',filterLang='all',filterStatus='',filterType='',filterTopic='',search='',monthView='',calendarMonth='',calendarSelectedDate='',calendarMode='month',statisticsPeriod='week',reviewFilter='all',reviewTopic='',reviewDifficulty='',selectedStudyTopic='',previewState=null,reviewSession=null,vocabularyView='cards',vocabularySection='words';
 const SUPABASE_CONFIG={url:'https://hqybdbldaznleckoecuz.supabase.co',key:'sb_publishable_eb0Yv219rdMQLxk37UEIMg_Nng-Oxap'},CLOUD_BACKUP_PREFIX='languageJourneyLocalBackup:';
 let supabaseClient=null,cloudUser=null,cloudStatus='Đang chờ đăng nhập',cloudSyncReady=false,cloudApplyingState=false,cloudSaveTimer=null,cloudLastSyncedState='',cloudChannel=null,cloudConflictPayload=null;
+function normalizeTopicLabel(value){return String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()}
+const NORMALIZED_LEGACY_TOPIC_ALIASES=new Map(Object.entries(LEGACY_VOCAB_TOPIC_ALIASES).map(([name,topic])=>[normalizeTopicLabel(name),topic]));
+function topicFromKeywords(text,excluded){
+ let selected='',highest=0;
+ for(const [topic,keywords] of VOCAB_TOPIC_KEYWORDS){
+  if(excluded.has(normalizeTopicLabel(topic)))continue;
+  const score=keywords.reduce((sum,keyword)=>sum+(` ${text} `.includes(` ${normalizeTopicLabel(keyword)} `)?1:0),0);
+  if(score>highest){selected=topic;highest=score}
+ }
+ return selected;
+}
+function normalizeVocabularyTopic(topic,word={},customTopics=[],deletedTopics=[]){
+ const excluded=new Set(deletedTopics.map(normalizeTopicLabel)),active=value=>value&&!excluded.has(normalizeTopicLabel(value)),normalizedTopic=normalizeTopicLabel(topic);
+ const canonical=VOCAB_TOPICS.find(value=>normalizeTopicLabel(value)===normalizedTopic);
+ if(canonical&&active(canonical))return canonical;
+ const legacy=NORMALIZED_LEGACY_TOPIC_ALIASES.get(normalizedTopic);
+ if(legacy&&active(legacy))return legacy;
+ const custom=customTopics.find(value=>normalizeTopicLabel(value)===normalizedTopic);
+ if(custom&&active(custom))return custom;
+ const topicMatch=topicFromKeywords(normalizedTopic,excluded);
+ if(topicMatch)return topicMatch;
+ const searchable=normalizeTopicLabel([word.term,word.meaningEn,word.meaningVi,word.context,word.example,word.translation].join(' '));
+ return topicFromKeywords(searchable,excluded)||VOCAB_TOPICS.find(active)||customTopics.find(active)||'';
+}
+function normalizeVocabularyTopics(words,customTopics=[],deletedTopics=[]){
+ return words.map(word=>({...word,topic:normalizeVocabularyTopic(word.topic,word,customTopics,deletedTopics)}));
+}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -129,7 +212,9 @@ function load(){
   migrated.learningEntries=(migrated.learningEntries||[]).map(e=>({...e,timeSpent:Number(e.timeSpent??e.minutes??0),difficulty:Number(e.difficulty||3),mood:e.mood||'Neutral'}));
   migrated.translationArticles=Array.isArray(raw.translationArticles)?raw.translationArticles.filter(article=>article&&typeof article==='object'&&typeof article.id==='string'&&Array.isArray(article.segments)):[];
   const knownLanguageIds=migrated.languages.map(l=>l.id);
-  migrated.vocabulary=(migrated.vocabulary||[]).map(v=>{const inferred=v.lang?.toLowerCase(),languageId=knownLanguageIds.includes(v.languageId)?v.languageId:knownLanguageIds.includes(inferred)?inferred:knownLanguageIds[0]||'english';return {...v,languageId,status:v.status||'Learning',reviewDate:v.reviewDate||v.nextReview||''}});
+  migrated.profile.deletedVocabularyTopics=[...new Set((Array.isArray(migrated.profile.deletedVocabularyTopics)?migrated.profile.deletedVocabularyTopics:[]).map(topic=>VOCAB_TOPICS.find(value=>normalizeTopicLabel(value)===normalizeTopicLabel(topic))).filter(Boolean))];
+  migrated.profile.customVocabularyTopics=[...new Set((Array.isArray(migrated.profile.customVocabularyTopics)?migrated.profile.customVocabularyTopics:[]).filter(topic=>typeof topic==='string'&&topic.trim()&&!/[^\x00-\x7F]/.test(topic)&&!VOCAB_TOPICS.some(value=>normalizeTopicLabel(value)===normalizeTopicLabel(topic))&&!NORMALIZED_LEGACY_TOPIC_ALIASES.has(normalizeTopicLabel(topic))).map(topic=>topic.trim()))];
+  migrated.vocabulary=normalizeVocabularyTopics((migrated.vocabulary||[]).map(v=>{const inferred=v.lang?.toLowerCase(),languageId=knownLanguageIds.includes(v.languageId)?v.languageId:knownLanguageIds.includes(inferred)?inferred:knownLanguageIds[0]||'english';return {...v,languageId,status:v.status||'Learning',reviewDate:v.reviewDate||v.nextReview||''}}),migrated.profile.customVocabularyTopics,migrated.profile.deletedVocabularyTopics);
    const legacyMonthly=(migrated.monthlyTasks||[]).map(task=>({...task,status:task.status||'Pending',completed:Number(task.completed||0),target:Number(task.target||1)}));
    migrated.weeklyTasks=(migrated.weeklyTasks||[]).map(task=>{const start=task.weekStart||task.startDate||today(),weekStart=dateKey(startOfWeek(new Date(`${start}T12:00:00`)));return {...task,weekStart,weekEnd:addDays(weekStart,6),targetQuantity:Number(task.targetQuantity??task.target??1),unit:task.unit||'tasks',difficulty:task.difficulty||'Medium',preferredDays:task.preferredDays||migrated.profile.studyDays||empty.profile.studyDays,restDays:task.restDays||[],autoReschedule:task.autoReschedule??migrated.profile.autoReschedule??false,estimatedMinutes:Number(task.estimatedMinutes??task.estimatedTime??30),status:task.status||'Pending'}});
    legacyMonthly.forEach(task=>{
@@ -149,6 +234,9 @@ function load(){
  }catch{return structuredClone(empty)}
 }
 function save(){
+ state.profile.deletedVocabularyTopics=[...new Set((Array.isArray(state.profile.deletedVocabularyTopics)?state.profile.deletedVocabularyTopics:[]).map(topic=>VOCAB_TOPICS.find(value=>normalizeTopicLabel(value)===normalizeTopicLabel(topic))).filter(Boolean))];
+ state.profile.customVocabularyTopics=[...new Set((Array.isArray(state.profile.customVocabularyTopics)?state.profile.customVocabularyTopics:[]).filter(topic=>typeof topic==='string'&&topic.trim()&&!/[^\x00-\x7F]/.test(topic)&&!VOCAB_TOPICS.some(value=>normalizeTopicLabel(value)===normalizeTopicLabel(topic))&&!NORMALIZED_LEGACY_TOPIC_ALIASES.has(normalizeTopicLabel(topic))).map(topic=>topic.trim()))];
+ state.vocabulary=normalizeVocabularyTopics(state.vocabulary,state.profile.customVocabularyTopics,state.profile.deletedVocabularyTopics);
  const snapshot=JSON.stringify(state);
  localStorage.setItem('languageJourneyV2',snapshot);
  if(!cloudUser||!cloudSyncReady||cloudApplyingState)return;
@@ -249,7 +337,7 @@ async function submitCloudAuth(){
 }
 function applyCloudPayload(payload){
  cloudApplyingState=true;
- try{localStorage.setItem('languageJourneyV2',JSON.stringify(payload));state=load();save()}
+ try{localStorage.setItem('languageJourneyV2',JSON.stringify(payload));state=load();save();return stateFingerprint()!==stateFingerprint(payload)}
  finally{cloudApplyingState=false}
 }
 async function signOutCloud(){
@@ -280,9 +368,10 @@ async function loadCloudState(){
  const local=localStorage.getItem('languageJourneyV2');
  const localHasData=hasUserData();
  if(local&&local!==JSON.stringify(data.payload)&&localHasData)localStorage.setItem(`${CLOUD_BACKUP_PREFIX}${cloudUser.id}`,local);
- applyCloudPayload(data.payload);
- cloudSyncReady=true;cloudLastSyncedState=stateFingerprint();
+ const topicsMigrated=applyCloudPayload(data.payload);
+ cloudSyncReady=true;cloudLastSyncedState=stateFingerprint(data.payload);
  cloudStatus=local&&local!==JSON.stringify(data.payload)&&localHasData?'Đã tải dữ liệu cloud; bản trên thiết bị được giữ làm sao lưu cục bộ.':'Đã đồng bộ dữ liệu cloud.';
+ if(topicsMigrated)await pushCloudState(JSON.stringify(state));
  startCloudRealtime();updateCloudStatus();
 }
 async function writeCloudState(snapshot){
@@ -307,7 +396,7 @@ function startCloudRealtime(){
   if(remoteFingerprint===cloudLastSyncedState)return;
   if(stateFingerprint()===remoteFingerprint){cloudLastSyncedState=remoteFingerprint;return}
   if(stateFingerprint()===cloudLastSyncedState){
-   try{applyCloudPayload(remote);cloudLastSyncedState=stateFingerprint();cloudStatus='Đã nhận thay đổi từ thiết bị khác.';render();showToast('Đã đồng bộ thay đổi từ thiết bị khác')}
+   try{const topicsMigrated=applyCloudPayload(remote);cloudLastSyncedState=stateFingerprint(remote);cloudStatus='Đã nhận thay đổi từ thiết bị khác.';render();showToast('Đã đồng bộ thay đổi từ thiết bị khác');if(topicsMigrated)void pushCloudState(JSON.stringify(state))}
    catch(error){cloudStatus=`Không thể áp dụng thay đổi cloud: ${cloudErrorMessage(error)}`;updateCloudStatus();console.error('Could not apply remote changes:',error)}
   }else{
    cloudConflictPayload=remote;
@@ -324,8 +413,9 @@ async function resolveCloudConflict(choice){
   if(!confirm('Thay dữ liệu trên máy này bằng bản cloud? Bản trên máy hiện tại sẽ được giữ làm sao lưu.'))return;
   try{
    localStorage.setItem(`${CLOUD_BACKUP_PREFIX}${cloudUser.id}`,JSON.stringify(state));
-   applyCloudPayload(cloudConflictPayload);
-   cloudLastSyncedState=stateFingerprint();cloudConflictPayload=null;cloudStatus='Đã tải phiên bản cloud.';render();
+   const topicsMigrated=applyCloudPayload(cloudConflictPayload);
+   cloudLastSyncedState=stateFingerprint(cloudConflictPayload);cloudConflictPayload=null;cloudStatus='Đã tải phiên bản cloud.';render();
+   if(topicsMigrated)await pushCloudState(JSON.stringify(state));
   }catch(error){cloudStatus=`Không thể áp dụng bản cloud: ${cloudErrorMessage(error)}`;updateCloudStatus();console.error('Could not resolve cloud conflict:',error)}
   return;
  }
@@ -957,22 +1047,49 @@ function openExternalVocabulary(){
 }
 function vocabularyTopicOptions(){
  const customTopics=Array.isArray(state.profile.customVocabularyTopics)?state.profile.customVocabularyTopics.filter(topic=>typeof topic==='string'&&topic.trim()):[];
- return [...new Map([...VOCAB_TOPICS,...customTopics].map(topic=>[topic.toLowerCase(),topic.trim()])).values()];
+ const deleted=new Set((state.profile.deletedVocabularyTopics||[]).map(normalizeTopicLabel));
+ return [...new Map([...VOCAB_TOPICS,...customTopics].filter(topic=>!deleted.has(normalizeTopicLabel(topic))).map(topic=>[normalizeTopicLabel(topic),topic.trim()])).values()];
 }
 function addVocabularyTopic(){
  const topic=prompt('Enter a topic name in English:')?.trim();if(!topic)return;
  if(/[^\x00-\x7F]/.test(topic))return alert('Please enter the topic in English.');
  const existing=vocabularyTopicOptions().find(value=>value.toLowerCase()===topic.toLowerCase());
  if(existing){$('#vTopic').value=existing;return}
+ const standard=VOCAB_TOPICS.find(value=>normalizeTopicLabel(value)===normalizeTopicLabel(topic));
+ if(standard){
+  state.profile.deletedVocabularyTopics=(state.profile.deletedVocabularyTopics||[]).filter(value=>normalizeTopicLabel(value)!==normalizeTopicLabel(standard));
+  const select=$('#vTopic');select.innerHTML=option(vocabularyTopicOptions(),standard,'Choose a topic');select.value=standard;save();return;
+ }
+ const legacy=NORMALIZED_LEGACY_TOPIC_ALIASES.get(normalizeTopicLabel(topic));
+ if(legacy){state.profile.deletedVocabularyTopics=(state.profile.deletedVocabularyTopics||[]).filter(value=>normalizeTopicLabel(value)!==normalizeTopicLabel(legacy));const select=$('#vTopic');select.innerHTML=option(vocabularyTopicOptions(),legacy,'Choose a topic');select.value=legacy;save();return}
  state.profile.customVocabularyTopics=[...(Array.isArray(state.profile.customVocabularyTopics)?state.profile.customVocabularyTopics:[]),topic];
  const select=$('#vTopic');select.innerHTML=option(vocabularyTopicOptions(),topic,'Choose a topic');select.value=topic;
  save();
 }
+function deleteVocabularyTopic(encodedTopic){
+ const topic=decodeURIComponent(encodedTopic),topics=vocabularyTopicOptions(),remaining=topics.filter(value=>value!==topic);
+ if(!topics.includes(topic))return;
+ if(!remaining.length)return alert('Keep at least one topic available.');
+ const affected=state.vocabulary.filter(word=>normalizeTopicLabel(word.topic)===normalizeTopicLabel(topic));
+ const targetControl=affected.length?`<div class="field"><label>Move the ${affected.length} associated vocabulary item${affected.length===1?'':'s'} to</label><select id="topicReplacement">${option(remaining,remaining[0])}</select></div>`:'<p class="muted">No vocabulary items use this topic.</p>';
+ openModal('Delete topic',`<p>Delete <strong>${esc(topic)}</strong>? Vocabulary items will be kept${affected.length?' and moved to the selected topic':''}.</p>${targetControl}`,()=>{
+  const replacement=affected.length?$('#topicReplacement').value:'';
+  if(affected.length&&!remaining.includes(replacement))return alert('Choose a topic to keep these vocabulary items.');
+  affected.forEach(word=>{word.topic=replacement});
+  const standard=VOCAB_TOPICS.find(value=>normalizeTopicLabel(value)===normalizeTopicLabel(topic));
+  if(standard)state.profile.deletedVocabularyTopics=[...new Set([...(state.profile.deletedVocabularyTopics||[]),standard])];
+  else state.profile.customVocabularyTopics=(state.profile.customVocabularyTopics||[]).filter(value=>normalizeTopicLabel(value)!==normalizeTopicLabel(topic));
+  if(filterTopic===topic)filterTopic='';
+  if(selectedStudyTopic===topic)selectedStudyTopic=replacement;
+  save();closeModal();render();showToast(`Deleted topic “${topic}”`);
+ });
+ $('#modalSave').textContent='Delete topic';
+}
 function topicStudyMarkup(){
- const topics=[...new Set([...vocabularyTopicOptions(),...state.vocabulary.map(word=>word.topic).filter(Boolean)])];
+ const topics=vocabularyTopicOptions();
  if(!selectedStudyTopic||!topics.includes(selectedStudyTopic))selectedStudyTopic=topics[0]||'';
  const words=state.vocabulary.filter(word=>word.topic===selectedStudyTopic&&(filterLang==='all'||word.languageId===filterLang));
- return `<div class="topic-layout"><aside class="card topic-sidebar"><h2>Topics</h2><div class="field"><label>Language</label><select id="topicLanguage">${languageOptions(filterLang,'All languages')}</select></div>${topics.map(topic=>{const count=state.vocabulary.filter(word=>word.topic===topic&&(filterLang==='all'||word.languageId===filterLang)).length;return `<button class="btn topic-option ${topic===selectedStudyTopic?'active':''}" onclick="selectStudyTopic('${encodeURIComponent(topic).replaceAll("'","%27")}')"><span>${esc(topic)}</span><span>${count}</span></button>`}).join('')}</aside><section class="card"><div class="row" style="justify-content:space-between"><div><h2>${esc(selectedStudyTopic||'Select a topic')}</h2><div class="muted">${words.length} words and phrases</div></div><button class="btn primary" onclick="startTopicStudy()" ${words.length?'':'disabled'}>Study this topic</button></div>${words.length?words.map(word=>`<div class="topic-word"><div><strong>${esc(word.term)}</strong><div class="muted">${esc(word.type||'Vocabulary')} · ${esc(word.meaningVi||word.meaningEn||'')}</div><div class="muted">${esc(word.mistakes||'')}</div></div><button class="btn" onclick="startReviewSession(['${word.id}'])">Study</button></div>`).join(''):'<div class="empty">No vocabulary in this topic yet.</div>'}</section></div>`;
+ return `<div class="topic-layout"><aside class="card topic-sidebar"><h2>Topics</h2><div class="field"><label>Language</label><select id="topicLanguage">${languageOptions(filterLang,'All languages')}</select></div>${topics.map(topic=>{const count=state.vocabulary.filter(word=>word.topic===topic&&(filterLang==='all'||word.languageId===filterLang)).length,encoded=encodeURIComponent(topic).replaceAll("'","%27");return `<div class="topic-list-row"><button class="btn topic-option ${topic===selectedStudyTopic?'active':''}" onclick="selectStudyTopic('${encoded}')"><span>${esc(topic)}</span><span>${count}</span></button><button class="btn danger topic-delete" aria-label="Delete ${esc(topic)}" title="Delete topic" onclick="deleteVocabularyTopic('${encoded}')">×</button></div>`}).join('')}</aside><section class="card"><div class="row" style="justify-content:space-between"><div><h2>${esc(selectedStudyTopic||'Select a topic')}</h2><div class="muted">${words.length} words and phrases</div></div><button class="btn primary" onclick="startTopicStudy()" ${words.length?'':'disabled'}>Study this topic</button></div>${words.length?words.map(word=>`<div class="topic-word"><div><strong>${esc(word.term)}</strong><div class="muted">${esc(word.type||'Vocabulary')} · ${esc(word.meaningVi||word.meaningEn||'')}</div><div class="muted">${esc(word.mistakes||'')}</div></div><button class="btn" onclick="startReviewSession(['${word.id}'])">Study</button></div>`).join(''):'<div class="empty">No vocabulary in this topic yet.</div>'}</section></div>`;
 }
 function selectStudyTopic(topic){selectedStudyTopic=decodeURIComponent(topic);render()}
 function startTopicStudy(){
@@ -1028,7 +1145,9 @@ function parseExcelRows(rows,language){
   const languageId=normalizedLanguage.includes('english')?'english':normalizedLanguage.includes('chinese')||normalizedLanguage.includes('mandarin')||normalizedLanguage.includes('trung')?'chinese':normalizedLanguage.includes('french')||normalizedLanguage.includes('pháp')?'french':language;
   const status=excelValue(row,excelAliases.status),difficulty=excelValue(row,excelAliases.difficulty);
   const date=excelValue(row,excelAliases.date),reviewDate=excelValue(row,excelAliases.reviewDate);
-  return {id:uid(),languageId,term,type:excelValue(row,excelAliases.type),topic:excelValue(row,excelAliases.topic),date:date||today(),meaningEn:excelValue(row,excelAliases.meaningEn),meaningVi:excelValue(row,excelAliases.meaningVi),pronunciation:excelValue(row,excelAliases.pronunciation)||excelValue(row,excelAliases.pinyin),wordFamilies:excelValue(row,excelAliases.wordFamilies),collocations:excelValue(row,excelAliases.collocations),synonyms:excelValue(row,excelAliases.synonyms),antonyms:excelValue(row,excelAliases.antonyms),relatedWords:excelValue(row,excelAliases.relatedWords),example:excelValue(row,excelAliases.example),translation:excelValue(row,excelAliases.translation),context:excelValue(row,excelAliases.context),mistakes:excelValue(row,excelAliases.mistakes),source:excelValue(row,excelAliases.source),status:STATUS.includes(status)?status:'Learning',difficulty:['Easy','Medium','Hard'].includes(difficulty)?difficulty:'Medium',lastReviewed:excelValue(row,excelAliases.lastReviewed),reviewDate:reviewDate||today(),reviewCount:+excelValue(row,excelAliases.reviewCount)||0,confidence:+excelValue(row,excelAliases.confidence)||3,chineseCharacters:excelValue(row,excelAliases.chineseCharacters),pinyin:excelValue(row,excelAliases.pinyin),radical:excelValue(row,excelAliases.radical),strokeCount:excelValue(row,excelAliases.strokeCount),measureWords:excelValue(row,excelAliases.measureWords),hsk:excelValue(row,excelAliases.hsk),gender:excelValue(row,excelAliases.gender),plural:excelValue(row,excelAliases.plural),conjugation:excelValue(row,excelAliases.conjugation),wordFormation:excelValue(row,excelAliases.wordFormation),prefix:excelValue(row,excelAliases.prefix),suffix:excelValue(row,excelAliases.suffix)};
+  const meaningEn=excelValue(row,excelAliases.meaningEn),meaningVi=excelValue(row,excelAliases.meaningVi),example=excelValue(row,excelAliases.example),context=excelValue(row,excelAliases.context);
+  const customTopics=state.profile.customVocabularyTopics||[],deletedTopics=state.profile.deletedVocabularyTopics||[];
+  return {id:uid(),languageId,term,type:excelValue(row,excelAliases.type),topic:normalizeVocabularyTopic(excelValue(row,excelAliases.topic),{term,meaningEn,meaningVi,example,context},customTopics,deletedTopics),date:date||today(),meaningEn,meaningVi,pronunciation:excelValue(row,excelAliases.pronunciation)||excelValue(row,excelAliases.pinyin),wordFamilies:excelValue(row,excelAliases.wordFamilies),collocations:excelValue(row,excelAliases.collocations),synonyms:excelValue(row,excelAliases.synonyms),antonyms:excelValue(row,excelAliases.antonyms),relatedWords:excelValue(row,excelAliases.relatedWords),example,translation:excelValue(row,excelAliases.translation),context,mistakes:excelValue(row,excelAliases.mistakes),source:excelValue(row,excelAliases.source),status:STATUS.includes(status)?status:'Learning',difficulty:['Easy','Medium','Hard'].includes(difficulty)?difficulty:'Medium',lastReviewed:excelValue(row,excelAliases.lastReviewed),reviewDate:reviewDate||today(),reviewCount:+excelValue(row,excelAliases.reviewCount)||0,confidence:+excelValue(row,excelAliases.confidence)||3,chineseCharacters:excelValue(row,excelAliases.chineseCharacters),pinyin:excelValue(row,excelAliases.pinyin),radical:excelValue(row,excelAliases.radical),strokeCount:excelValue(row,excelAliases.strokeCount),measureWords:excelValue(row,excelAliases.measureWords),hsk:excelValue(row,excelAliases.hsk),gender:excelValue(row,excelAliases.gender),plural:excelValue(row,excelAliases.plural),conjugation:excelValue(row,excelAliases.conjugation),wordFormation:excelValue(row,excelAliases.wordFormation),prefix:excelValue(row,excelAliases.prefix),suffix:excelValue(row,excelAliases.suffix)};
  }).filter(x=>x.term);
 }
 function openExcelImport(){
@@ -1039,7 +1158,7 @@ function openExcelImport(){
 }
 function downloadExcelTemplate(){
  const headers=['Word / Phrase','Language','Type','Topic','Date Added','Meaning (EN)','Meaning (VN)','Pronunciation','Word Families','Collocations','Synonyms','Antonyms','Related Words','Example Sentence','Translation','Context / Usage','Common Mistakes','Source','Status','Difficulty','Last Reviewed','Review Date','Review Count','Confidence','Chinese Characters','Pinyin','Radical','Stroke Count','Measure Words','HSK Level','Gender','Plural Form','Conjugation','Word Formation','Prefix','Suffix'];
- const example=['hello','English','Phrase','Language',today(),'a greeting','xin chào','/həˈloʊ/','hello there','say hello','greetings','goodbye','hi','Hello, how are you?','Xin chào, bạn khỏe không?','Informal','Avoid using it in formal writing','Conversation','Learning','Easy','','',0,3,'','','','','','','','','','','',''];
+ const example=['hello','English','Phrase','Language & Communication',today(),'a greeting','xin chào','/həˈloʊ/','hello there','say hello','greetings','goodbye','hi','Hello, how are you?','Xin chào, bạn khỏe không?','Informal','Avoid using it in formal writing','Conversation','Learning','Easy','','',0,3,'','','','','','','','','','','',''];
  const rows=[headers,example].map(row=>`<tr>${row.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('');
  download(new Blob([`<html><head><meta charset="utf-8"></head><body><table>${rows}</table></body></html>`],{type:'application/vnd.ms-excel'}),'vocabulary-template.xls');
 }
