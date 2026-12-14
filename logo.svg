@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 520" role="img" aria-labelledby="title description">
+  <title id="title">FELINA Language Journey</title>
+  <desc id="description">A navy circle with a rounded cream and sky-blue F above the FELINA Language Journey wordmark.</desc>
+  <circle cx="240" cy="164" r="142" fill="#304B8E"/>
+  <path d="M183 86v128M183 98h113" fill="none" stroke="#F0EFE0" stroke-linecap="round" stroke-width="19"/>
+  <path d="M183 153h78" fill="none" stroke="#83D7EA" stroke-linecap="round" stroke-width="19"/>
+  <path d="M139 247c39-26 107-27 156-4" fill="none" stroke="#83D7EA" stroke-linecap="round" stroke-width="12"/>
+  <circle cx="302" cy="245" r="7" fill="#F0EFE0"/>
+  <text x="240" y="385" text-anchor="middle" fill="#304B8E" font-family="Roboto Slab, Rockwell, Georgia, serif" font-size="54" font-weight="800" letter-spacing="9">FELINA</text>
+  <text x="240" y="430" text-anchor="middle" fill="#4688BD" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" letter-spacing="7">LANGUAGE JOURNEY</text>
+</svg>

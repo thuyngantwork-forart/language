@@ -16,7 +16,8 @@
   const displayDate = value => value
     ? new Date(`${value}T00:00:00`).toLocaleDateString('vi-VN')
     : '';
-  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', translationDate: localDate(), topic: '', level: 'B1', manualVocabulary: '', showMeanings: true, showSuggestions: true, articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
+  const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', translationDate: localDate(), topic: 'Education & Learning', level: 'B1', levelSource: 'estimate', sourceVocabulary: [], showMeanings: true, showSuggestions: true, archiveView: 'table', articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -55,6 +56,22 @@
     return chunks;
   }
 
+  function estimateArticleLevel(source) {
+    const words = source.toLocaleLowerCase().match(/\p{L}+(?:['’-]\p{L}+)*/gu) || [];
+    if (!words.length) return 'B1';
+    const sentences = source.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const averageSentenceLength = words.length / Math.max(1, sentences.length);
+    const longWordRatio = words.filter(word => word.replace(/[’'-]/g, '').length >= 8).length / words.length;
+    const uniqueWordRatio = new Set(words).size / words.length;
+    const complexity = averageSentenceLength * 0.055 + longWordRatio * 6 + Math.max(0, 0.58 - uniqueWordRatio) * 2;
+    if (averageSentenceLength <= 7 && complexity < 1.15) return 'A1';
+    if (averageSentenceLength <= 11 && complexity < 1.8) return 'A2';
+    if (averageSentenceLength <= 17 && complexity < 2.6) return 'B1';
+    if (averageSentenceLength <= 23 && complexity < 3.3) return 'B2';
+    if (averageSentenceLength <= 30 && complexity < 4.2) return 'C1';
+    return 'C2';
+  }
+
   function loadMammoth() {
     if (window.mammoth) return Promise.resolve(window.mammoth);
     return new Promise((resolve, reject) => {
@@ -73,6 +90,9 @@
       this.shadowRoot.addEventListener('input', event => this.handleInput(event));
       this.shadowRoot.addEventListener('change', event => this.handleChange(event));
       this.shadowRoot.addEventListener('click', event => this.handleClick(event));
+      this.shadowRoot.addEventListener('mouseup', event => this.captureSourceSelection(event));
+      this.shadowRoot.addEventListener('touchend', event => this.captureSourceSelection(event));
+      this.shadowRoot.addEventListener('keyup', event => this.captureSourceSelection(event));
     }
 
     connectedCallback() {
@@ -84,6 +104,7 @@
         if (draft.source !== event.target.value) {
           draft.extractedVocab = null;
           draft.selectedVocab = {};
+          draft.levelSource = 'estimate';
         }
         draft.source = event.target.value;
       }
@@ -91,8 +112,10 @@
       if (event.target.id === 'sourceReference') draft.sourceReference = event.target.value;
       if (event.target.id === 'translationDate') draft.translationDate = event.target.value || localDate();
       if (event.target.id === 'articleTopic') draft.topic = event.target.value;
-      if (event.target.id === 'articleLevel') draft.level = event.target.value;
-      if (event.target.id === 'manualVocabulary') draft.manualVocabulary = event.target.value;
+      if (event.target.id === 'articleLevel') {
+        draft.level = event.target.value;
+        draft.levelSource = 'manual';
+      }
       if (event.target.matches('[data-translation]')) {
         const index = Number(event.target.dataset.translation);
         const segment = draft.segments[index];
@@ -118,6 +141,7 @@
           }
           draft.extractedVocab = null;
           draft.selectedVocab = {};
+          draft.levelSource = 'estimate';
           draft.error = '';
         } catch (error) {
           draft.error = error.message || 'Không đọc được tệp.';
@@ -127,7 +151,10 @@
       if (event.target.id === 'splitMode') draft.mode = event.target.value;
       if (event.target.id === 'direction') draft.direction = event.target.value;
       if (event.target.id === 'translationDate') draft.translationDate = event.target.value || localDate();
-      if (event.target.id === 'articleLevel') draft.level = event.target.value;
+      if (event.target.id === 'articleLevel') {
+        draft.level = event.target.value;
+        draft.levelSource = 'manual';
+      }
       if (event.target.matches('[data-vocab-select]')) {
         const key = event.target.dataset.vocabKey;
         if (event.target.checked) draft.selectedVocab[key] = true;
@@ -184,6 +211,23 @@
       }
       if (action === 'finish') this.finish();
       if (action === 'add-vocab') this.addVocab(button);
+      if (action === 'add-source-selection') this.addSourceSelection(button.dataset.selectedText);
+      if (action === 'remove-source-word') this.removeSourceWord(Number(button.dataset.sourceWordIndex));
+      if (action === 'add-topic') {
+        window.addVocabularyTopic?.('articleTopic', topic => {
+          draft.topic = topic;
+          this.render();
+        });
+      }
+      if (action === 'remove-topic' && draft.topic) {
+        window.deleteVocabularyTopic?.(encodeURIComponent(draft.topic), () => {
+          draft.topic = window.vocabularyTopicOptions?.()[0] || '';
+        });
+      }
+      if (action === 'archive-view') {
+        draft.archiveView = button.dataset.view === 'gallery' ? 'gallery' : 'table';
+        this.render();
+      }
       if (action === 'edit') {
         draft.stage = 'translate';
         draft.result = null;
@@ -191,7 +235,7 @@
         this.render();
       }
       if (action === 'reset') {
-        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', title: '', sourceReference: '', translationDate: localDate(), topic: '', level: 'B1', manualVocabulary: '', articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
+        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', title: '', sourceReference: '', translationDate: localDate(), topic: 'Education & Learning', level: 'B1', levelSource: 'estimate', sourceVocabulary: [], articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
         this.render();
       }
       if (action === 'toggle-source-size') {
@@ -214,7 +258,7 @@
       if (action === 'export-word') this.exportWord();
       if (action === 'add-selected-vocab') this.addSelectedVocab(button.dataset.vocabScope);
       if (action === 'new-article') {
-        Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), topic: '', level: 'B1', manualVocabulary: '', articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
+        Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), topic: 'Education & Learning', level: 'B1', levelSource: 'estimate', sourceVocabulary: [], articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
         this.render();
       }
     }
@@ -232,6 +276,7 @@
             .flatMap(part => splitByLength(part, MAX_SEGMENT_CHARS));
         if (parts.length > MAX_SEGMENTS) draft.error = `Quá ${MAX_SEGMENTS} đoạn, hãy rút gọn văn bản.`;
         else {
+          if (draft.levelSource === 'estimate') draft.level = estimateArticleLevel(source);
           draft.segments = parts.map(text => ({ source: text, translation: '' }));
           draft.stage = 'translate';
           draft.currentIndex = 0;
@@ -241,6 +286,44 @@
           draft.notice = '';
         }
       }
+      this.render();
+    }
+
+    captureSourceSelection(event) {
+      const selection = window.getSelection?.();
+      const selectedText = selection?.toString().trim().replace(/\s+/g, ' ');
+      const anchor = selection?.anchorNode;
+      const anchorElement = anchor?.nodeType === 1 ? anchor : anchor?.parentElement;
+      const focus = selection?.focusNode;
+      const focusElement = focus?.nodeType === 1 ? focus : focus?.parentElement;
+      const button = this.shadowRoot.querySelector('#add-source-selection');
+      if (!button) return;
+      if (event?.target?.closest('#add-source-selection')) return;
+      if (!selectedText || !anchorElement?.closest('.original-text') || !focusElement?.closest('.original-text') || selectedText.length > 120) {
+        button.hidden = true;
+        return;
+      }
+      button.dataset.selectedText = selectedText;
+      button.textContent = `+ Thêm “${selectedText.slice(0, 48)}${selectedText.length > 48 ? '…' : ''}” vào từ vựng`;
+      button.hidden = false;
+    }
+
+    addSourceSelection(value) {
+      const word = String(value || '').trim().replace(/\s+/g, ' ').replace(/^[,.;:!?“"'()]+|[,.;:!?“"'()]+$/g, '');
+      if (!word) return;
+      const existing = this.vocabularyList().some(item => item.word.toLocaleLowerCase() === word.toLocaleLowerCase());
+      if (existing) {
+        draft.notice = `“${word}” đã có trong danh sách từ vựng của bài.`;
+      } else {
+        draft.sourceVocabulary.push({ word, pos: '', pronunciation: '', meaningVi: '', example: '' });
+        draft.notice = `Đã thêm “${word}” từ bài gốc. Có thể tick để lưu vào Vocabulary.`;
+      }
+      this.render();
+    }
+
+    removeSourceWord(index) {
+      if (!Number.isInteger(index) || index < 0 || index >= draft.sourceVocabulary.length) return;
+      draft.sourceVocabulary.splice(index, 1);
       this.render();
     }
 
@@ -326,6 +409,13 @@
         if (!response.ok) throw new Error(result.error || 'Không thể trích từ mới.');
         if (!Array.isArray(result.vocab)) throw new Error('AI trả về danh sách từ không hợp lệ.');
         draft.extractedVocab = result.vocab;
+        if (CEFR_LEVELS.includes(result.level)) {
+          draft.level = result.level;
+          draft.levelSource = 'ai';
+        }
+        const topics = window.vocabularyTopicOptions?.() || [];
+        const detectedTopic = topics.find(topic => topic.toLocaleLowerCase() === String(result.topic || '').trim().toLocaleLowerCase());
+        if (detectedTopic) draft.topic = detectedTopic;
         draft.selectedVocab = {};
         draft.notice = result.vocab.length
           ? `AI đã chọn ${result.vocab.length} từ/cụm từ. Chọn từ muốn lưu vào Vocabulary.`
@@ -368,6 +458,8 @@
         ? draft.result?.vocab
         : button.dataset.vocabScope === 'extracted'
           ? draft.extractedVocab
+          : button.dataset.vocabScope === 'source'
+            ? draft.sourceVocabulary
           : draft.segmentResults[draft.currentIndex]?.vocab;
       const word = source?.[Number(button.dataset.vocabIndex)];
       const key = String(word?.word || '').trim().toLowerCase();
@@ -408,6 +500,8 @@
         ? draft.result?.vocab || []
         : scope === 'extracted'
           ? draft.extractedVocab || []
+          : scope === 'source'
+            ? draft.sourceVocabulary || []
           : draft.segmentResults[draft.currentIndex]?.vocab || [];
       const selected = [...new Map(words
         .filter(word => draft.selectedVocab[String(word.word || '').trim().toLowerCase()])
@@ -480,7 +574,8 @@
         translationDate: draft.translationDate,
         topic: draft.topic.trim(),
         level: draft.level,
-        manualVocabulary: draft.manualVocabulary,
+        levelSource: draft.levelSource,
+        sourceVocabulary: draft.sourceVocabulary,
         direction: draft.direction,
         source: draft.source,
         segments: draft.segments,
@@ -517,9 +612,10 @@
         translationDate: /^\d{4}-\d{2}-\d{2}$/.test(article.translationDate || '')
           ? article.translationDate
           : (article.updatedAt || article.createdAt || localDate()).slice(0, 10),
-        topic: article.topic || '',
+        topic: article.topic || 'Education & Learning',
         level: article.level || 'B1',
-        manualVocabulary: article.manualVocabulary || '',
+        levelSource: ['ai', 'manual'].includes(article.levelSource) ? article.levelSource : 'estimate',
+        sourceVocabulary: Array.isArray(article.sourceVocabulary) ? article.sourceVocabulary : [],
         articleId: article.id,
         direction: article.direction === 'vi-en' ? 'vi-en' : 'en-vi',
         segments: Array.isArray(article.segments) ? article.segments : [],
@@ -552,10 +648,16 @@
     savedArticlesMarkup() {
       if (typeof window.getTranslationArticles !== 'function') return '';
       const articles = window.getTranslationArticles();
-      const rows = articles.map(article => `<div class="item"><strong>${escapeHtml(article.title || 'Bài dịch chưa đặt tên')}</strong>
-        <div class="muted">${escapeHtml(article.sourceReference || 'Không có nguồn')} · ${article.direction === 'vi-en' ? 'Việt → Anh' : 'Anh → Việt'} · Ngày dịch: ${escapeHtml(article.translationDate ? displayDate(article.translationDate) : article.updatedAt ? new Date(article.updatedAt).toLocaleDateString('vi-VN') : '')}</div>
-        <div class="row"><button class="secondary" data-action="open-article" data-article-id="${escapeHtml(article.id)}">Mở bài</button><button class="secondary" data-action="delete-article" data-article-id="${escapeHtml(article.id)}">Xóa</button></div></div>`).join('');
-      return `<section class="card"><h2>Kho bài dịch</h2>${rows || '<p class="muted">Chưa lưu bài dịch nào.</p>'}</section>`;
+      const rows = articles.map(article => {
+        const date = article.translationDate ? displayDate(article.translationDate) : article.updatedAt ? new Date(article.updatedAt).toLocaleDateString('vi-VN') : '';
+        const progress = `${(article.segmentResults || []).filter(Boolean).length}/${(article.segments || []).length} đoạn`;
+        const actions = `<div class="archive-actions"><button class="secondary" data-action="open-article" data-article-id="${escapeHtml(article.id)}">Mở</button><button class="secondary" data-action="delete-article" data-article-id="${escapeHtml(article.id)}">Xóa</button></div>`;
+        return { article, date, progress, actions };
+      });
+      const content = draft.archiveView === 'gallery'
+        ? `<div class="archive-gallery">${rows.map(({ article, date, progress, actions }) => `<article class="archive-card"><h3>${escapeHtml(article.title || 'Bài dịch chưa đặt tên')}</h3><div class="muted">${escapeHtml(article.sourceReference || 'Chưa ghi nguồn')} · ${escapeHtml(date)}</div><p><span class="tag">${escapeHtml(article.topic || 'Chưa chọn chủ đề')}</span><span class="tag">${escapeHtml(article.level || 'B1')}</span></p><div class="muted">${article.direction === 'vi-en' ? 'Việt → Anh' : 'Anh → Việt'} · ${(article.segments || []).length} đoạn · ${progress}</div>${actions}</article>`).join('') || '<p class="muted">Chưa lưu bài dịch nào.</p>'}</div>`
+        : `<div class="table-wrap"><table class="archive-table"><thead><tr><th>Tên bài</th><th>Nguồn</th><th>Ngày học</th><th>Chủ đề</th><th>Trình độ</th><th>Chiều dịch</th><th>Tiến độ</th><th></th></tr></thead><tbody>${rows.map(({ article, date, progress, actions }) => `<tr><td><strong>${escapeHtml(article.title || 'Bài dịch chưa đặt tên')}</strong></td><td>${escapeHtml(article.sourceReference || '—')}</td><td>${escapeHtml(date)}</td><td>${escapeHtml(article.topic || '—')}</td><td>${escapeHtml(article.level || 'B1')}</td><td>${article.direction === 'vi-en' ? 'Việt → Anh' : 'Anh → Việt'}</td><td>${progress}</td><td>${actions}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Chưa lưu bài dịch nào.</td></tr>'}</tbody></table></div>`;
+      return `<section class="card"><div class="archive-heading"><h2>Kho bài dịch</h2><div class="row"><button class="secondary ${draft.archiveView === 'table' ? 'active' : ''}" data-action="archive-view" data-view="table">Trang tính</button><button class="secondary ${draft.archiveView === 'gallery' ? 'active' : ''}" data-action="archive-view" data-view="gallery">Gallery</button></div></div>${content}</section>`;
     }
 
     exportWord() {
@@ -587,22 +689,19 @@
     }
 
     vocabularyList() {
-      const parseLines = (value, manual = false) => String(value || '').split(/\r?\n/).map(line => {
-        const fields = line.split('|').map(field => field.trim());
-        if (!fields[0]) return null;
-        if (!manual) return fields[0];
-        const [word, pos = '', pronunciation = '', meaningVi = '', example = ''] = fields;
-        return { word, pos, pronunciation, meaningVi, example };
-      }).filter(Boolean);
-      const manual = parseLines(draft.manualVocabulary, true);
       const extracted = (draft.extractedVocab || []).map(word => ({ ...word, word: String(word.word || '').trim() })).filter(word => word.word);
       const byWord = new Map();
-      [...manual, ...extracted].forEach(word => {
+      [...draft.sourceVocabulary, ...extracted].forEach(word => {
         const key = word.word.toLocaleLowerCase();
         const prior = byWord.get(key);
         byWord.set(key, prior ? { ...word, ...Object.fromEntries(Object.entries(prior).filter(([, value]) => value)) } : word);
       });
       return [...byWord.values()];
+    }
+
+    selectedSourceVocabularyMarkup() {
+      if (!draft.sourceVocabulary.length) return '';
+      return `<section class="source-vocabulary"><h2>Từ bạn chọn thêm từ bài gốc</h2><p class="muted">Tick từ/cụm muốn lưu vào Vocabulary; danh sách này tách riêng với gợi ý của AI.</p>${this.vocabMarkup(draft.sourceVocabulary, 'source')}</section>`;
     }
 
     highlightedSource(text) {
@@ -652,7 +751,7 @@
             <label class="field-label" for="translation-${index}">Bản dịch nháp của tôi</label>
             <textarea id="translation-${index}" data-translation="${index}" aria-label="Bản dịch nháp đoạn ${index + 1}" placeholder="Viết hoặc dán bản dịch ${targetLanguage} tại đây" ${draft.busy ? 'disabled' : ''}>${escapeHtml(segment.translation)}</textarea>
             <div class="practice-lower"><div class="answer-box suggestion-box"><div class="field-label">Bản dịch gợi ý</div><div class="answer-copy ${draft.showSuggestions ? '' : 'concealed'}">${escapeHtml(feedback?.revised || 'Gợi ý sẽ xuất hiện sau khi chấm đoạn này.')}</div></div>
-              <div class="answer-box notes-box"><div class="field-label">Ghi chú cấu trúc / collocation</div><ul>${notes}</ul></div></div>
+              <div class="answer-box notes-box"><div class="field-label">Ghi chú cấu trúc ngữ pháp / collocation</div><ul>${notes}</ul></div></div>
             <div class="row"><button data-action="grade" data-segment-index="${index}" ${draft.busy ? 'disabled' : ''}>${draft.busy && draft.currentIndex === index ? 'Đang chấm...' : gradeResult ? 'Chấm lại đoạn này' : 'Chấm đoạn này'}</button>
               <span class="grade-status">${gradeResult ? 'Đã có góp ý' : 'Chưa chấm'}</span></div>
           </section></article>`;
@@ -670,17 +769,20 @@
           <button class="secondary" data-action="save-article">Lưu bài</button>
           ${complete ? '<button data-action="finish">Xem tổng kết</button>' : ''}
           <button class="secondary" data-action="back">Sửa bài / từ vựng</button>
+          <button class="secondary" id="add-source-selection" data-action="add-source-selection" hidden>+ Thêm phần đang bôi chọn vào từ vựng</button>
         </nav>
         <div class="sheet-columns"><div class="column-heading">${sourceLanguage} · Văn bản gốc</div><div class="column-heading">${targetLanguage} · Luyện dịch &amp; hiệu đính</div></div>
+        <p class="selection-hint">Bôi đen từ/cụm từ trong bài gốc để thêm mục ngoài danh sách AI; sau đó tick để lưu vào Vocabulary.</p>
         <div class="sheet-body">${rows || '<p class="muted">Chưa có đoạn văn bản. Hãy quay lại để nhập bài.</p>'}</div>
+        ${this.selectedSourceVocabularyMarkup()}
         ${words.length ? `<details class="vocab-reference"><summary>Danh sách từ vựng (${words.length})</summary><div class="vocab-reference-list">${words.map(word => `<span><strong>${escapeHtml(word.word)}</strong>${word.pronunciation ? ` <em>${escapeHtml(word.pronunciation)}</em>` : ''}${word.meaningVi ? ` — <span class="vocab-meaning">${escapeHtml(word.meaningVi)}</span>` : ''}</span>`).join('')}</div></details>` : ''}
         ${draft.progress ? `<p class="muted" role="status">${escapeHtml(draft.progress)}</p>` : ''}`;
     }
 
     render() {
       const styles = `
-        :host{--tx:#1f2328;--mu:#6b7280;--bg:#fff;--soft:#faf8f4;--bd:#e5e0d6;--ac:#7c5cff;--acbg:#f1edff;--ok:#15803d;--bad:#b91c1c;--wa:#a16207;display:block;color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-        :host-context([data-theme="dark"]){--tx:#e8e6e1;--mu:#9aa0a8;--bg:#20242a;--soft:#16181c;--bd:#33383f;--ac:#a891ff;--acbg:#302753;--ok:#4ade80;--bad:#f87171;--wa:#facc15}
+        :host{--tx:var(--text,#304B8E);--mu:var(--text-muted,#4688BD);--bg:var(--surface,#FFFEF8);--soft:var(--primary-soft,#E1F4F5);--bd:var(--border,#D9DDCC);--ac:var(--primary,#304B8E);--acbg:var(--primary-soft,#E1F4F5);--ok:var(--green,#4688BD);--bad:var(--danger,#C94C59);--wa:var(--orange,#4688BD);display:block;color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+        :host-context([data-theme="dark"]){--tx:var(--text,#F0EFE0);--mu:var(--text-muted,#83D7EA);--bg:var(--surface,#202D49);--soft:var(--primary-soft,#304B8E);--bd:var(--border,#3B5275);--ac:var(--primary,#83D7EA);--acbg:var(--primary-soft,#304B8E);--ok:var(--green,#83D7EA);--bad:var(--danger,#F87171);--wa:var(--orange,#83D7EA)}
         *{box-sizing:border-box}.card{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
         h2{font-size:1.2rem;margin:0 0 4px}h3{font-size:1rem;margin:16px 0 8px}.muted{color:var(--mu);font-size:.88rem}
         textarea,select,input[type=file],input[type=text],input[type=date]{width:100%;font:inherit;color:var(--tx);background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:9px}
@@ -695,7 +797,8 @@
         .quote{text-decoration:line-through}.fix{color:var(--ok);font-weight:600}.error{color:var(--bad);margin-top:8px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}
         th,td{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left;vertical-align:top}a{color:var(--ac)}
         .sheet-header{padding:24px clamp(16px,4vw,48px);background:#faf8f2;border:1px solid #e9e2d5;border-radius:16px;margin-bottom:12px;color:#292821}.sheet-kicker{font:700 .72rem/1.4 system-ui,sans-serif;letter-spacing:.13em;color:#82785f}.sheet-header h1{font:600 clamp(1.7rem,3vw,2.4rem)/1.15 Georgia,"Times New Roman",serif;margin:8px 0}.sheet-meta{display:flex;gap:24px;flex-wrap:wrap;font: .9rem/1.5 system-ui,sans-serif;color:#676354}.sheet-meta strong{color:#302e27;margin-right:5px}.sheet-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}.sheet-stats div{display:flex;align-items:baseline;gap:8px;padding:10px 12px;border-top:1px solid #dcd5c7;font: .84rem/1.4 system-ui,sans-serif}.sheet-stats strong{font-size:1.05rem;color:#615838}.study-toolbar{position:sticky;top:8px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;padding:9px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--bd);border-radius:12px;backdrop-filter:blur(8px);margin-bottom:12px}.sheet-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0 7px}.column-heading,.panel-label,.field-label{font:700 .78rem/1.4 system-ui,sans-serif;letter-spacing:.02em;color:var(--mu)}.column-heading{padding:0 4px}.sheet-body{display:grid;gap:12px}.sheet-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:12px}.paper-panel{min-width:0;border:1px solid var(--bd);border-radius:12px;background:var(--bg);padding:16px}.original-panel{background:#fffdf8}.panel-label{margin-bottom:10px}.original-text{font:1.07rem/1.85 Georgia,"Times New Roman",serif;white-space:pre-wrap;overflow-wrap:anywhere;color:#28271f}.practice-panel textarea{min-height:120px;font:1rem/1.65 Georgia,"Times New Roman",serif;background:var(--soft)}.field-label{display:block;margin:7px 0 5px}.practice-lower{display:grid;gap:8px;margin-top:9px}.answer-box{border:1px solid var(--bd);border-radius:9px;padding:10px 12px;background:var(--soft)}.answer-copy{font:1rem/1.65 Georgia,"Times New Roman",serif;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px}.concealed{filter:blur(7px);user-select:none}.notes-box ul{margin:5px 0 0;padding-left:19px;font: .9rem/1.6 system-ui,sans-serif}.notes-box li+li{margin-top:5px}.note-fix{color:var(--ok)}.grade-status{font: .8rem system-ui,sans-serif;color:var(--mu)}.vocab-tip{position:relative;display:inline}.vocab-mark{display:inline;background:#fff0a8;color:#403714;border:0;border-radius:3px;padding:0 2px;font:inherit;cursor:pointer}.vocab-mark:hover,.vocab-mark:focus-visible{background:#ffe27a;outline:2px solid #bf9a28;outline-offset:1px}.vocab-popover{display:none;position:absolute;z-index:8;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(300px,80vw);padding:9px 11px;background:#28271f;color:#fff;border-radius:8px;box-shadow:0 5px 18px #0003;font: .82rem/1.5 system-ui,sans-serif;white-space:normal}.vocab-tip.open .vocab-popover,.vocab-tip:hover .vocab-popover,.vocab-tip:focus-within .vocab-popover{display:grid;gap:3px}        .tip-pos{font-weight:700;color:#e8d993}.tip-ipa{font-style:italic;color:#d9d4c3}.tip-meaning,.vocab-meaning{display:${draft.showMeanings ? 'inline' : 'none'}}.tip-example{border-top:1px solid #ffffff44;padding-top:4px;font-family:Georgia,"Times New Roman",serif}.vocab-reference{margin:12px 0;padding:12px 15px;border:1px solid var(--bd);border-radius:10px;background:var(--soft)}.vocab-reference summary{cursor:pointer;font-weight:650}.vocab-reference-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:7px;margin-top:10px;font: .88rem/1.5 system-ui,sans-serif}.vocab-reference-list em{color:var(--mu)}
-        @media(max-width:760px){.sheet-row,.sheet-columns{grid-template-columns:1fr}.sheet-columns{display:none}.sheet-stats{grid-template-columns:1fr}.study-toolbar{top:0}}
+        :host{font-family:inherit}.sheet-header{background:var(--bg);border-color:var(--bd);color:var(--tx)}.sheet-header h1{font-family:inherit}.sheet-kicker,.sheet-meta,.sheet-meta strong,.sheet-stats div,.column-heading,.panel-label,.field-label,.notes-box ul,.grade-status,.vocab-reference-list{font-family:inherit}.sheet-kicker,.sheet-meta,.sheet-meta strong,.sheet-stats div,.sheet-stats strong{color:var(--tx)}.sheet-stats strong,.sheet-kicker{color:var(--ac)}.original-panel{background:var(--soft)}.original-text,.practice-panel textarea,.answer-copy,.tip-example{font-family:inherit;color:var(--tx)}.study-toolbar{background:var(--bg)}.vocab-mark{background:var(--blue-soft);color:var(--primary)}.vocab-mark:hover,.vocab-mark:focus-visible{background:var(--blue)}.vocab-popover{background:var(--primary);color:var(--bg)}.tip-pos,.tip-ipa{color:var(--blue)}.topic-picker{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;gap:6px;align-items:center}.topic-picker button{padding:7px}.level-picker{display:grid;gap:5px;color:var(--mu);font-size:.8rem}.archive-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.archive-heading h2{margin:0}.archive-heading .row{margin:0}.archive-actions{display:flex;gap:5px}.archive-actions button{padding:5px 9px}.archive-table{min-width:880px}.archive-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.archive-card{padding:13px;border:1px solid var(--bd);border-radius:11px;background:var(--soft)}.archive-card h3{margin:0 0 6px}.archive-card p{margin:8px 0}.source-vocabulary{margin-top:16px;padding:14px;border:1px solid var(--bd);border-radius:12px;background:var(--soft)}.source-vocabulary h2{margin:0}.source-vocabulary .table-wrap{margin-top:8px}.topic-picker .topic-remove{color:var(--bad);border-color:var(--bad)}.secondary.active{background:var(--ac);color:var(--bg)}.selection-hint{margin:0 0 8px;color:var(--mu);font-size:.85rem}#add-source-selection:not([hidden]){display:inline-flex}
+        @media(max-width:760px){.sheet-row,.sheet-columns{grid-template-columns:1fr}.sheet-columns{display:none}.sheet-stats{grid-template-columns:1fr}.study-toolbar{top:0}.archive-heading{align-items:flex-start}.topic-picker{grid-template-columns:minmax(0,1fr) 36px 36px}}
         @media print{:host{color:#222;background:#fff;font-size:10pt}.sheet-header{background:#faf8f2!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.study-toolbar,.error,.row button,.vocab-reference{display:none!important}.sheet-row{break-inside:avoid;grid-template-columns:1fr 1fr}.sheet-body{gap:6px}.paper-panel{padding:10px;border-color:#aaa}.practice-panel textarea{min-height:90px;border:0;padding:0;background:#fff}.sheet-header,.paper-panel{box-shadow:none}.vocab-mark{background:#fff0a8!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.vocab-popover{display:none!important}}
         @media(max-width:640px){.grid,.meta-grid,.translation-row{grid-template-columns:1fr}}
       `;
@@ -709,20 +812,20 @@
       if (draft.stage === 'translate') {
         return this.studySheetMarkup();
       }
+      const availableTopics = window.vocabularyTopicOptions?.() || ['Education & Learning'];
+      const topicOptions = draft.topic && !availableTopics.includes(draft.topic) ? [...availableTopics, draft.topic] : availableTopics;
       return `<section class="card"><h2>1. Tạo bài tập dịch</h2><p class="muted">Hỗ trợ .txt, .md, .docx hoặc dán trực tiếp. Tối đa ${MAX_CHARS.toLocaleString('vi-VN')} ký tự và ${MAX_SEGMENTS} đoạn sau khi tự tách.</p>
         <div class="grid"><select id="direction" aria-label="Chiều dịch"><option value="en-vi" ${draft.direction === 'en-vi' ? 'selected' : ''}>Anh → Việt</option><option value="vi-en" ${draft.direction === 'vi-en' ? 'selected' : ''}>Việt → Anh</option></select></div>
         <div class="meta-grid"><input id="articleTitle" type="text" maxlength="160" aria-label="Tên bài" placeholder="Tên bài / tiêu đề" value="${escapeHtml(draft.title)}">
         <input id="sourceReference" type="text" maxlength="500" aria-label="SOURCE" placeholder="SOURCE - tên bài báo / nguồn để lưu sau này" value="${escapeHtml(draft.sourceReference)}">
         <input id="translationDate" type="date" aria-label="Ngày dịch" value="${escapeHtml(draft.translationDate)}">
-        <input id="articleTopic" type="text" maxlength="100" aria-label="Chủ đề bài viết" placeholder="Chủ đề" value="${escapeHtml(draft.topic)}">
-        <select id="articleLevel" aria-label="Trình độ bài viết">${['A1','A2','B1','B2','C1','C2'].map(level => `<option value="${level}" ${draft.level === level ? 'selected' : ''}>${level}</option>`).join('')}</select></div>
+        <div class="topic-picker"><select id="articleTopic" aria-label="Chủ đề bài viết">${topicOptions.map(topic => `<option value="${escapeHtml(topic)}" ${draft.topic === topic ? 'selected' : ''}>${escapeHtml(topic)}</option>`).join('')}</select><button class="secondary topic-add" type="button" data-action="add-topic" aria-label="Thêm chủ đề">+</button><button class="secondary topic-remove" type="button" data-action="remove-topic" aria-label="Xóa chủ đề">−</button></div>
+        <label class="level-picker"><span>Trình độ ước tính tự động</span><select id="articleLevel" aria-label="Trình độ bài viết">${CEFR_LEVELS.map(level => `<option value="${level}" ${draft.level === level ? 'selected' : ''}>${level}</option>`).join('')}</select></label></div>
         <input id="sourceFile" type="file" accept=".txt,.md,.docx">
         <textarea id="source" class="source-input ${draft.sourceExpanded ? 'expanded' : ''}" placeholder="...hoặc dán văn bản nguồn vào đây">${escapeHtml(draft.source)}</textarea>
-        <label class="field-label" for="manualVocabulary">Từ mới của tôi — mỗi dòng: từ/cụm từ | loại từ | IPA | nghĩa tiếng Việt | ví dụ</label>
-        <textarea id="manualVocabulary" aria-label="Danh sách từ vựng mới" placeholder="sustainable | adjective | /səˈsteɪnəbəl/ | bền vững | a sustainable future&#10;take action | phrase | /teɪk ˈækʃən/ | hành động | We must take action.">${escapeHtml(draft.manualVocabulary)}</textarea>
         <div class="row"><select id="splitMode" aria-label="Cách tách văn bản"><option value="p" ${draft.mode === 'p' ? 'selected' : ''}>Tách theo đoạn</option><option value="s" ${draft.mode === 's' ? 'selected' : ''}>Tách theo câu</option></select>
         <button class="secondary" data-action="toggle-source-size">${draft.sourceExpanded ? 'Thu gọn ô nhập' : 'Mở rộng ô nhập'}</button><button data-action="split">Tách đoạn và bắt đầu dịch</button>
-        <button class="secondary" data-action="extract-vocabulary" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'AI đang xử lý...' : 'AI chọn từ mới trong bài'}</button>
+        <button class="secondary" data-action="extract-vocabulary" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'AI đang xử lý...' : 'AI chọn từ mới trong bài & ước tính CEFR'}</button>
         <button class="secondary" data-action="save-article">Lưu nguồn vào kho</button>
         ${draft.segments.length ? '<button class="secondary" data-action="resume">Quay lại bản dịch đang làm</button>' : ''}</div></section>${this.extractedVocabMarkup()}${this.savedArticlesMarkup()}`;
     }
@@ -802,10 +905,15 @@
           : '';
         const assessment = scope === 'extracted'
           ? `<span class="tag">${escapeHtml(word.difficulty || 'Từ mới')}</span>${word.mistakes ? `<div class="muted">Common mistakes: ${escapeHtml(word.mistakes)}</div>` : ''}`
-          : `<span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div>${word.mistakes ? `<div class="muted">Common mistakes: ${escapeHtml(word.mistakes)}</div>` : ''}`;
+          : scope === 'source'
+            ? '<span class="tag">Bạn chọn từ bài gốc</span>'
+            : `<span class="${verdict === 'ok' ? 'ok' : verdict === 'wrong' ? 'major' : 'minor'}">${label}</span><div>${escapeHtml(word.note)}</div>${word.mistakes ? `<div class="muted">Common mistakes: ${escapeHtml(word.mistakes)}</div>` : ''}`;
+        const removeButton = scope === 'source'
+          ? `<button class="secondary" data-action="remove-source-word" data-source-word-index="${index}">Bỏ khỏi bài</button>`
+          : '';
         return `<tr><td>${checkbox}</td><td><strong>${escapeHtml(word.word)}</strong><div class="muted">${escapeHtml([word.pos, word.cefr].filter(Boolean).join(' · '))}</div></td>
           <td>${escapeHtml(word.sense || word.meaningVi)}</td><td>${escapeHtml(word.rendering || word.translation || word.meaningVi)}</td><td>${assessment}</td>
-          <td><a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener noreferrer">Cambridge</a> · <a href="https://www.ldoceonline.com/dictionary/${slug}" target="_blank" rel="noopener noreferrer">Longman</a></td><td>${addButton}</td></tr>`;
+          <td><a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener noreferrer">Cambridge</a> · <a href="https://www.ldoceonline.com/dictionary/${slug}" target="_blank" rel="noopener noreferrer">Longman</a></td><td>${addButton}${removeButton}</td></tr>`;
       }).join('');
       const bulkAction = typeof window.addTranslationVocabularyWord === 'function'
         ? `<div class="row"><button class="secondary" data-action="add-selected-vocab" data-vocab-scope="${scope}" ${selectedCount ? '' : 'disabled'}>Lưu ${selectedCount ? `${selectedCount} ` : ''}từ đã chọn vào Vocabulary</button></div>`

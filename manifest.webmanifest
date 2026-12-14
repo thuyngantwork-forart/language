@@ -1,11 +1,11 @@
 {
-  "name": "Language Journey",
-  "short_name": "Language Journey",
+  "name": "FELINA Language Journey",
+  "short_name": "FELINA",
   "description": "Master tracker for multilingual learning",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF8FF",
-  "theme_color": "#7C5CFF",
+  "background_color": "#F0EFE0",
+  "theme_color": "#304B8E",
   "icons": [
     {
       "src": "/icon.svg",
