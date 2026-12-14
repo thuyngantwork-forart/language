@@ -16,7 +16,7 @@
   const displayDate = value => value
     ? new Date(`${value}T00:00:00`).toLocaleDateString('vi-VN')
     : '';
-  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
+  const draft = { source: '', sourceExpanded: false, mode: 'p', direction: 'en-vi', title: '', sourceReference: '', translationDate: localDate(), topic: '', level: 'B1', manualVocabulary: '', showMeanings: true, showSuggestions: true, articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false };
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -90,6 +90,9 @@
       if (event.target.id === 'articleTitle') draft.title = event.target.value;
       if (event.target.id === 'sourceReference') draft.sourceReference = event.target.value;
       if (event.target.id === 'translationDate') draft.translationDate = event.target.value || localDate();
+      if (event.target.id === 'articleTopic') draft.topic = event.target.value;
+      if (event.target.id === 'articleLevel') draft.level = event.target.value;
+      if (event.target.id === 'manualVocabulary') draft.manualVocabulary = event.target.value;
       if (event.target.matches('[data-translation]')) {
         const index = Number(event.target.dataset.translation);
         const segment = draft.segments[index];
@@ -124,6 +127,7 @@
       if (event.target.id === 'splitMode') draft.mode = event.target.value;
       if (event.target.id === 'direction') draft.direction = event.target.value;
       if (event.target.id === 'translationDate') draft.translationDate = event.target.value || localDate();
+      if (event.target.id === 'articleLevel') draft.level = event.target.value;
       if (event.target.matches('[data-vocab-select]')) {
         const key = event.target.dataset.vocabKey;
         if (event.target.checked) draft.selectedVocab[key] = true;
@@ -133,6 +137,22 @@
     }
 
     async handleClick(event) {
+      const vocabularyButton = event.target.closest('[data-vocab-index]');
+      if (vocabularyButton && !vocabularyButton.dataset.vocabScope) {
+        const tip = vocabularyButton.closest('.vocab-tip');
+        const isOpen = tip.classList.contains('open');
+        this.shadowRoot.querySelectorAll('.vocab-tip.open').forEach(item => {
+          item.classList.remove('open');
+          item.querySelector('.vocab-mark')?.setAttribute('aria-expanded', 'false');
+        });
+        tip.classList.toggle('open', !isOpen);
+        vocabularyButton.setAttribute('aria-expanded', String(!isOpen));
+        return;
+      }
+      this.shadowRoot.querySelectorAll('.vocab-tip.open').forEach(item => {
+        item.classList.remove('open');
+        item.querySelector('.vocab-mark')?.setAttribute('aria-expanded', 'false');
+      });
       const button = event.target.closest('[data-action]');
       if (!button || draft.busy) return;
       const action = button.dataset.action;
@@ -146,7 +166,11 @@
         draft.error = '';
         this.render();
       }
-      if (action === 'grade') await this.grade();
+      if (action === 'grade') {
+        const index = Number(button.dataset.segmentIndex);
+        if (Number.isInteger(index)) draft.currentIndex = index;
+        await this.grade(Number.isInteger(index) ? index : draft.currentIndex);
+      }
       if (action === 'extract-vocabulary') await this.extractVocabulary();
       if (action === 'previous') {
         draft.currentIndex = Math.max(0, draft.currentIndex - 1);
@@ -167,13 +191,22 @@
         this.render();
       }
       if (action === 'reset') {
-        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
+        Object.assign(draft, { source: '', sourceExpanded: false, mode: 'p', title: '', sourceReference: '', translationDate: localDate(), topic: '', level: 'B1', manualVocabulary: '', articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '', progress: '', busy: false });
         this.render();
       }
       if (action === 'toggle-source-size') {
         draft.sourceExpanded = !draft.sourceExpanded;
         this.render();
       }
+      if (action === 'toggle-meanings') {
+        draft.showMeanings = !draft.showMeanings;
+        this.render();
+      }
+      if (action === 'toggle-suggestions') {
+        draft.showSuggestions = !draft.showSuggestions;
+        this.render();
+      }
+      if (action === 'print') window.print();
       if (action === 'copy-revision') await this.copyRevision();
       if (action === 'save-article') this.saveArticle();
       if (action === 'open-article') this.openArticle(button.dataset.articleId);
@@ -181,7 +214,7 @@
       if (action === 'export-word') this.exportWord();
       if (action === 'add-selected-vocab') this.addSelectedVocab(button.dataset.vocabScope);
       if (action === 'new-article') {
-        Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
+        Object.assign(draft, { source: '', title: '', sourceReference: '', translationDate: localDate(), topic: '', level: 'B1', manualVocabulary: '', articleId: '', segments: [], currentIndex: 0, segmentResults: [], extractedVocab: null, addedVocab: {}, selectedVocab: {}, stage: 'source', result: null, error: '', notice: '' });
         this.render();
       }
     }
@@ -211,12 +244,12 @@
       this.render();
     }
 
-    async grade() {
+    async grade(index = draft.currentIndex) {
       draft.error = '';
-      const segment = draft.segments[draft.currentIndex];
+      const segment = draft.segments[index];
       const translation = segment?.translation.trim();
       if (!segment || !translation) {
-        draft.error = 'Hãy dịch đoạn đang hiển thị trước khi chấm.';
+        draft.error = `Hãy nhập bản dịch đoạn ${index + 1} trước khi chấm.`;
         this.render();
         return;
       }
@@ -228,7 +261,7 @@
 
       draft.busy = true;
       draft.notice = '';
-      draft.progress = `Đang chấm đoạn ${draft.currentIndex + 1}/${draft.segments.length}...`;
+      draft.progress = `Đang chấm đoạn ${index + 1}/${draft.segments.length}...`;
       try {
         if (typeof window.getTranslationAccessToken !== 'function') {
           throw new Error('Trang web chưa cấu hình xác thực Supabase cho tính năng này.');
@@ -241,13 +274,13 @@
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
           body: JSON.stringify({
             direction: draft.direction,
-            segments: [{ i: draft.currentIndex, source: segment.source, translation }],
+            segments: [{ i: index, source: segment.source, translation }],
           }),
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Không thể chấm bài.');
-        draft.segmentResults[draft.currentIndex] = result;
-        draft.notice = `Đã chấm đoạn ${draft.currentIndex + 1}/${draft.segments.length}. Xem góp ý bên dưới rồi chuyển tiếp.`;
+        draft.segmentResults[index] = result;
+        draft.notice = `Đã chấm đoạn ${index + 1}/${draft.segments.length}. Gợi ý và ghi chú đã cập nhật trên phiếu học.`;
       } catch (error) {
         draft.error = `Không chấm được: ${error.message || 'lỗi mạng'}`;
       } finally {
@@ -445,6 +478,9 @@
         title: draft.title.trim() || 'Bài dịch chưa đặt tên',
         sourceReference: draft.sourceReference.trim(),
         translationDate: draft.translationDate,
+        topic: draft.topic.trim(),
+        level: draft.level,
+        manualVocabulary: draft.manualVocabulary,
         direction: draft.direction,
         source: draft.source,
         segments: draft.segments,
@@ -481,6 +517,9 @@
         translationDate: /^\d{4}-\d{2}-\d{2}$/.test(article.translationDate || '')
           ? article.translationDate
           : (article.updatedAt || article.createdAt || localDate()).slice(0, 10),
+        topic: article.topic || '',
+        level: article.level || 'B1',
+        manualVocabulary: article.manualVocabulary || '',
         articleId: article.id,
         direction: article.direction === 'vi-en' ? 'vi-en' : 'en-vi',
         segments: Array.isArray(article.segments) ? article.segments : [],
@@ -547,6 +586,97 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    vocabularyList() {
+      const parseLines = (value, manual = false) => String(value || '').split(/\r?\n/).map(line => {
+        const fields = line.split('|').map(field => field.trim());
+        if (!fields[0]) return null;
+        if (!manual) return fields[0];
+        const [word, pos = '', pronunciation = '', meaningVi = '', example = ''] = fields;
+        return { word, pos, pronunciation, meaningVi, example };
+      }).filter(Boolean);
+      const manual = parseLines(draft.manualVocabulary, true);
+      const extracted = (draft.extractedVocab || []).map(word => ({ ...word, word: String(word.word || '').trim() })).filter(word => word.word);
+      const byWord = new Map();
+      [...manual, ...extracted].forEach(word => {
+        const key = word.word.toLocaleLowerCase();
+        const prior = byWord.get(key);
+        byWord.set(key, prior ? { ...word, ...Object.fromEntries(Object.entries(prior).filter(([, value]) => value)) } : word);
+      });
+      return [...byWord.values()];
+    }
+
+    highlightedSource(text) {
+      const words = this.vocabularyList().map((word, index) => ({ word, index }))
+        .sort((a, b) => b.word.word.length - a.word.word.length);
+      if (!words.length) return escapeHtml(text);
+      const pattern = new RegExp(`(^|[^\\p{L}\\p{N}_])(${words.map(item => item.word.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?=$|[^\\p{L}\\p{N}_])`, 'giu');
+      let html = '';
+      let cursor = 0;
+      for (const match of text.matchAll(pattern)) {
+        const start = match.index + match[1].length;
+        const end = start + match[2].length;
+        html += escapeHtml(text.slice(cursor, start));
+        const item = words.find(candidate => candidate.word.word.toLocaleLowerCase() === match[2].toLocaleLowerCase());
+        if (!item) continue;
+        const word = item.word;
+        const details = [
+          word.pos ? `<span class="tip-pos">${escapeHtml(word.pos)}</span>` : '',
+          word.pronunciation ? `<span class="tip-ipa">${escapeHtml(word.pronunciation)}</span>` : '',
+          word.meaningVi ? `<span class="tip-meaning">${escapeHtml(word.meaningVi)}</span>` : '',
+          word.example ? `<span class="tip-example">${escapeHtml(word.example)}</span>` : '',
+        ].filter(Boolean).join('');
+        html += `<span class="vocab-tip"><button type="button" class="vocab-mark" data-vocab-index="${item.index}" aria-expanded="false">${escapeHtml(text.slice(start, end))}</button><span class="vocab-popover">${details || '<span class="muted">Chưa có giải nghĩa.</span>'}</span></span>`;
+        cursor = end;
+      }
+      return html + escapeHtml(text.slice(cursor));
+    }
+
+    segmentReview(index) {
+      const feedback = draft.segmentResults[index];
+      return feedback?.segments?.find(item => Number(item.i) === index) || null;
+    }
+
+    studySheetMarkup() {
+      const words = this.vocabularyList();
+      const complete = draft.segments.length > 0 && draft.segmentResults.every(Boolean);
+      const sourceLanguage = draft.direction === 'en-vi' ? 'English' : 'Tiếng Việt';
+      const targetLanguage = draft.direction === 'en-vi' ? 'Tiếng Việt' : 'English';
+      const rows = draft.segments.map((segment, index) => {
+        const feedback = this.segmentReview(index);
+        const gradeResult = draft.segmentResults[index];
+        const notes = feedback?.issues?.length
+          ? feedback.issues.map(issue => `<li>${issue.type ? `<strong>${escapeHtml(issue.type)}:</strong> ` : ''}${escapeHtml(issue.why || issue.fix || '')}${issue.fix && issue.why ? ` <span class="note-fix">Gợi ý: ${escapeHtml(issue.fix)}</span>` : ''}</li>`).join('')
+          : gradeResult?.summary ? `<li>${escapeHtml(gradeResult.summary)}</li>` : '<li class="muted">Chấm đoạn này để xem ghi chú về cấu trúc và cách kết hợp từ.</li>';
+        return `<article class="sheet-row"><section class="paper-panel original-panel"><div class="panel-label">${sourceLanguage} · Đoạn ${index + 1}</div><div class="original-text">${this.highlightedSource(segment.source)}</div></section>
+          <section class="paper-panel practice-panel"><div class="panel-label">${targetLanguage} · Luyện dịch</div>
+            <label class="field-label" for="translation-${index}">Bản dịch nháp của tôi</label>
+            <textarea id="translation-${index}" data-translation="${index}" aria-label="Bản dịch nháp đoạn ${index + 1}" placeholder="Viết hoặc dán bản dịch ${targetLanguage} tại đây" ${draft.busy ? 'disabled' : ''}>${escapeHtml(segment.translation)}</textarea>
+            <div class="practice-lower"><div class="answer-box suggestion-box"><div class="field-label">Bản dịch gợi ý</div><div class="answer-copy ${draft.showSuggestions ? '' : 'concealed'}">${escapeHtml(feedback?.revised || 'Gợi ý sẽ xuất hiện sau khi chấm đoạn này.')}</div></div>
+              <div class="answer-box notes-box"><div class="field-label">Ghi chú cấu trúc / collocation</div><ul>${notes}</ul></div></div>
+            <div class="row"><button data-action="grade" data-segment-index="${index}" ${draft.busy ? 'disabled' : ''}>${draft.busy && draft.currentIndex === index ? 'Đang chấm...' : gradeResult ? 'Chấm lại đoạn này' : 'Chấm đoạn này'}</button>
+              <span class="grade-status">${gradeResult ? 'Đã có góp ý' : 'Chưa chấm'}</span></div>
+          </section></article>`;
+      }).join('');
+      return `<header class="sheet-header">
+          <div class="sheet-kicker">ONE-PAGE TRANSLATION &amp; VOCAB MASTER SHEET</div>
+          <h1>${escapeHtml(draft.title.trim() || 'Bài luyện dịch')}</h1>
+          <div class="sheet-meta"><span><strong>Nguồn</strong> ${escapeHtml(draft.sourceReference || 'Chưa ghi nguồn')}</span><span><strong>Ngày học</strong> ${escapeHtml(displayDate(draft.translationDate))}</span></div>
+          <div class="sheet-stats"><div><strong>${words.length}</strong><span>từ / cụm từ mới</span></div><div><strong>${escapeHtml(draft.level || '—')}</strong><span>trình độ</span></div><div><strong>${escapeHtml(draft.topic || 'Chưa chọn')}</strong><span>chủ đề</span></div></div>
+        </header>
+        <nav class="study-toolbar" aria-label="Công cụ phiếu học">
+          <button class="secondary" data-action="toggle-meanings">${draft.showMeanings ? 'Ẩn' : 'Hiện'} nghĩa từ mới</button>
+          <button class="secondary" data-action="toggle-suggestions">${draft.showSuggestions ? 'Ẩn' : 'Hiện'} bản dịch gợi ý</button>
+          <button class="secondary" data-action="print">Xuất ra bản in / Lưu PDF</button>
+          <button class="secondary" data-action="save-article">Lưu bài</button>
+          ${complete ? '<button data-action="finish">Xem tổng kết</button>' : ''}
+          <button class="secondary" data-action="back">Sửa bài / từ vựng</button>
+        </nav>
+        <div class="sheet-columns"><div class="column-heading">${sourceLanguage} · Văn bản gốc</div><div class="column-heading">${targetLanguage} · Luyện dịch &amp; hiệu đính</div></div>
+        <div class="sheet-body">${rows || '<p class="muted">Chưa có đoạn văn bản. Hãy quay lại để nhập bài.</p>'}</div>
+        ${words.length ? `<details class="vocab-reference"><summary>Danh sách từ vựng (${words.length})</summary><div class="vocab-reference-list">${words.map(word => `<span><strong>${escapeHtml(word.word)}</strong>${word.pronunciation ? ` <em>${escapeHtml(word.pronunciation)}</em>` : ''}${word.meaningVi ? ` — <span class="vocab-meaning">${escapeHtml(word.meaningVi)}</span>` : ''}</span>`).join('')}</div></details>` : ''}
+        ${draft.progress ? `<p class="muted" role="status">${escapeHtml(draft.progress)}</p>` : ''}`;
+    }
+
     render() {
       const styles = `
         :host{--tx:#1f2328;--mu:#6b7280;--bg:#fff;--soft:#faf8f4;--bd:#e5e0d6;--ac:#7c5cff;--acbg:#f1edff;--ok:#15803d;--bad:#b91c1c;--wa:#a16207;display:block;color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -564,6 +694,9 @@
         .tag{display:inline-block;font-size:.72rem;color:var(--mu);border:1px solid var(--bd);border-radius:99px;padding:0 9px;margin-right:6px}
         .quote{text-decoration:line-through}.fix{color:var(--ok);font-weight:600}.error{color:var(--bad);margin-top:8px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}
         th,td{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left;vertical-align:top}a{color:var(--ac)}
+        .sheet-header{padding:24px clamp(16px,4vw,48px);background:#faf8f2;border:1px solid #e9e2d5;border-radius:16px;margin-bottom:12px;color:#292821}.sheet-kicker{font:700 .72rem/1.4 system-ui,sans-serif;letter-spacing:.13em;color:#82785f}.sheet-header h1{font:600 clamp(1.7rem,3vw,2.4rem)/1.15 Georgia,"Times New Roman",serif;margin:8px 0}.sheet-meta{display:flex;gap:24px;flex-wrap:wrap;font: .9rem/1.5 system-ui,sans-serif;color:#676354}.sheet-meta strong{color:#302e27;margin-right:5px}.sheet-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}.sheet-stats div{display:flex;align-items:baseline;gap:8px;padding:10px 12px;border-top:1px solid #dcd5c7;font: .84rem/1.4 system-ui,sans-serif}.sheet-stats strong{font-size:1.05rem;color:#615838}.study-toolbar{position:sticky;top:8px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;padding:9px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--bd);border-radius:12px;backdrop-filter:blur(8px);margin-bottom:12px}.sheet-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0 7px}.column-heading,.panel-label,.field-label{font:700 .78rem/1.4 system-ui,sans-serif;letter-spacing:.02em;color:var(--mu)}.column-heading{padding:0 4px}.sheet-body{display:grid;gap:12px}.sheet-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:12px}.paper-panel{min-width:0;border:1px solid var(--bd);border-radius:12px;background:var(--bg);padding:16px}.original-panel{background:#fffdf8}.panel-label{margin-bottom:10px}.original-text{font:1.07rem/1.85 Georgia,"Times New Roman",serif;white-space:pre-wrap;overflow-wrap:anywhere;color:#28271f}.practice-panel textarea{min-height:120px;font:1rem/1.65 Georgia,"Times New Roman",serif;background:var(--soft)}.field-label{display:block;margin:7px 0 5px}.practice-lower{display:grid;gap:8px;margin-top:9px}.answer-box{border:1px solid var(--bd);border-radius:9px;padding:10px 12px;background:var(--soft)}.answer-copy{font:1rem/1.65 Georgia,"Times New Roman",serif;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px}.concealed{filter:blur(7px);user-select:none}.notes-box ul{margin:5px 0 0;padding-left:19px;font: .9rem/1.6 system-ui,sans-serif}.notes-box li+li{margin-top:5px}.note-fix{color:var(--ok)}.grade-status{font: .8rem system-ui,sans-serif;color:var(--mu)}.vocab-tip{position:relative;display:inline}.vocab-mark{display:inline;background:#fff0a8;color:#403714;border:0;border-radius:3px;padding:0 2px;font:inherit;cursor:pointer}.vocab-mark:hover,.vocab-mark:focus-visible{background:#ffe27a;outline:2px solid #bf9a28;outline-offset:1px}.vocab-popover{display:none;position:absolute;z-index:8;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(300px,80vw);padding:9px 11px;background:#28271f;color:#fff;border-radius:8px;box-shadow:0 5px 18px #0003;font: .82rem/1.5 system-ui,sans-serif;white-space:normal}.vocab-tip.open .vocab-popover,.vocab-tip:hover .vocab-popover,.vocab-tip:focus-within .vocab-popover{display:grid;gap:3px}        .tip-pos{font-weight:700;color:#e8d993}.tip-ipa{font-style:italic;color:#d9d4c3}.tip-meaning,.vocab-meaning{display:${draft.showMeanings ? 'inline' : 'none'}}.tip-example{border-top:1px solid #ffffff44;padding-top:4px;font-family:Georgia,"Times New Roman",serif}.vocab-reference{margin:12px 0;padding:12px 15px;border:1px solid var(--bd);border-radius:10px;background:var(--soft)}.vocab-reference summary{cursor:pointer;font-weight:650}.vocab-reference-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:7px;margin-top:10px;font: .88rem/1.5 system-ui,sans-serif}.vocab-reference-list em{color:var(--mu)}
+        @media(max-width:760px){.sheet-row,.sheet-columns{grid-template-columns:1fr}.sheet-columns{display:none}.sheet-stats{grid-template-columns:1fr}.study-toolbar{top:0}}
+        @media print{:host{color:#222;background:#fff;font-size:10pt}.sheet-header{background:#faf8f2!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.study-toolbar,.error,.row button,.vocab-reference{display:none!important}.sheet-row{break-inside:avoid;grid-template-columns:1fr 1fr}.sheet-body{gap:6px}.paper-panel{padding:10px;border-color:#aaa}.practice-panel textarea{min-height:90px;border:0;padding:0;background:#fff}.sheet-header,.paper-panel{box-shadow:none}.vocab-mark{background:#fff0a8!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.vocab-popover{display:none!important}}
         @media(max-width:640px){.grid,.meta-grid,.translation-row{grid-template-columns:1fr}}
       `;
       const error = draft.error ? `<p class="error" role="alert">${escapeHtml(draft.error)}</p>` : '';
@@ -574,29 +707,19 @@
     content() {
       if (draft.result) return this.resultMarkup();
       if (draft.stage === 'translate') {
-        const index = draft.currentIndex;
-        const segment = draft.segments[index];
-        const feedback = draft.segmentResults[index];
-        const gradedCount = draft.segmentResults.filter(Boolean).length;
-        const sourceLanguage = draft.direction === 'en-vi' ? 'English' : 'Tiếng Việt';
-        const targetLanguage = draft.direction === 'en-vi' ? 'Tiếng Việt' : 'English';
-        return `<section class="card"><h2>2. Dịch từng đoạn</h2><p class="muted">${index + 1}/${draft.segments.length} · Đã chấm ${gradedCount}/${draft.segments.length} đoạn</p>
-          <div class="grid"><div class="source"><strong>${sourceLanguage} · Đoạn ${index + 1}</strong><div>${escapeHtml(segment.source)}</div></div>
-          <textarea data-translation="${index}" aria-label="Bản dịch đoạn ${index + 1}" placeholder="Bản dịch ${targetLanguage}" ${draft.busy ? 'disabled' : ''}>${escapeHtml(segment.translation)}</textarea></div>
-          <div class="row"><button class="secondary" data-action="previous" ${index === 0 || draft.busy ? 'disabled' : ''}>← Đoạn trước</button>
-          <button data-action="grade" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'Đang chấm...' : feedback ? 'Chấm lại đoạn này' : 'Chấm đoạn này'}</button>
-          ${index < draft.segments.length - 1 ? `<button class="secondary" data-action="next" ${draft.busy ? 'disabled' : ''}>Đoạn tiếp theo →</button>` : `<button class="secondary" data-action="finish" ${draft.busy ? 'disabled' : ''}>Xem tổng kết</button>`}
-          <button class="secondary" data-action="save-article" ${draft.busy ? 'disabled' : ''}>Lưu bài</button><button class="secondary" data-action="back" ${draft.busy ? 'disabled' : ''}>Về trang 1</button></div>
-          ${draft.progress ? `<p class="muted">${escapeHtml(draft.progress)}</p>` : ''}
-          ${feedback ? this.currentFeedbackMarkup(feedback) : ''}</section>`;
+        return this.studySheetMarkup();
       }
       return `<section class="card"><h2>1. Tạo bài tập dịch</h2><p class="muted">Hỗ trợ .txt, .md, .docx hoặc dán trực tiếp. Tối đa ${MAX_CHARS.toLocaleString('vi-VN')} ký tự và ${MAX_SEGMENTS} đoạn sau khi tự tách.</p>
         <div class="grid"><select id="direction" aria-label="Chiều dịch"><option value="en-vi" ${draft.direction === 'en-vi' ? 'selected' : ''}>Anh → Việt</option><option value="vi-en" ${draft.direction === 'vi-en' ? 'selected' : ''}>Việt → Anh</option></select></div>
         <div class="meta-grid"><input id="articleTitle" type="text" maxlength="160" aria-label="Tên bài" placeholder="Tên bài / tiêu đề" value="${escapeHtml(draft.title)}">
         <input id="sourceReference" type="text" maxlength="500" aria-label="SOURCE" placeholder="SOURCE - tên bài báo / nguồn để lưu sau này" value="${escapeHtml(draft.sourceReference)}">
-        <input id="translationDate" type="date" aria-label="Ngày dịch" value="${escapeHtml(draft.translationDate)}"></div>
+        <input id="translationDate" type="date" aria-label="Ngày dịch" value="${escapeHtml(draft.translationDate)}">
+        <input id="articleTopic" type="text" maxlength="100" aria-label="Chủ đề bài viết" placeholder="Chủ đề" value="${escapeHtml(draft.topic)}">
+        <select id="articleLevel" aria-label="Trình độ bài viết">${['A1','A2','B1','B2','C1','C2'].map(level => `<option value="${level}" ${draft.level === level ? 'selected' : ''}>${level}</option>`).join('')}</select></div>
         <input id="sourceFile" type="file" accept=".txt,.md,.docx">
         <textarea id="source" class="source-input ${draft.sourceExpanded ? 'expanded' : ''}" placeholder="...hoặc dán văn bản nguồn vào đây">${escapeHtml(draft.source)}</textarea>
+        <label class="field-label" for="manualVocabulary">Từ mới của tôi — mỗi dòng: từ/cụm từ | loại từ | IPA | nghĩa tiếng Việt | ví dụ</label>
+        <textarea id="manualVocabulary" aria-label="Danh sách từ vựng mới" placeholder="sustainable | adjective | /səˈsteɪnəbəl/ | bền vững | a sustainable future&#10;take action | phrase | /teɪk ˈækʃən/ | hành động | We must take action.">${escapeHtml(draft.manualVocabulary)}</textarea>
         <div class="row"><select id="splitMode" aria-label="Cách tách văn bản"><option value="p" ${draft.mode === 'p' ? 'selected' : ''}>Tách theo đoạn</option><option value="s" ${draft.mode === 's' ? 'selected' : ''}>Tách theo câu</option></select>
         <button class="secondary" data-action="toggle-source-size">${draft.sourceExpanded ? 'Thu gọn ô nhập' : 'Mở rộng ô nhập'}</button><button data-action="split">Tách đoạn và bắt đầu dịch</button>
         <button class="secondary" data-action="extract-vocabulary" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'AI đang xử lý...' : 'AI chọn từ mới trong bài'}</button>
