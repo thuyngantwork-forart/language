@@ -8,6 +8,7 @@ const MAX_SCORE = {
   fluency: 25,
   completeness: 10,
 };
+const { isGeminiTimeout, logGeminiFailure } = require('../lib/gemini-log');
 const DIRECTIONS = new Set(['en-vi', 'vi-en']);
 const VOCAB_TOPICS = [
   'Education & Learning', 'Environment & Climate', 'Technology & Digital Life',
@@ -136,8 +137,9 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
   let upstream;
   let providerStatus = '';
   let retriedUnavailable = false;
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const startedAt = Date.now();
   try {
-    const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const options = {
       method: 'POST',
@@ -157,7 +159,17 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
       try {
         providerStatus = (await upstream.json()).error?.status || '';
       } catch (error) {
-        console.error('Could not parse first Gemini grading error response:', error.message);
+        logGeminiFailure({
+          operation: 'translation-grading',
+          model,
+          startedAt,
+          stage: 'error-response-body',
+          error,
+          status: upstream.status,
+        });
+        if (isGeminiTimeout(error)) {
+          return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử chấm lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
+        }
       }
       const remaining = deadline - Date.now();
       if (providerStatus === 'UNAVAILABLE' && remaining > 1000) {
@@ -167,9 +179,15 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
       }
     }
   } catch (error) {
-    const code = error.cause?.code || error.code || '';
-    console.error('Gemini translation grading request failed:', error.name || 'network error', code, error.message);
-    if (error.name === 'TimeoutError' || error.name === 'AbortError' || code === 'UND_ERR_CONNECT_TIMEOUT') {
+    logGeminiFailure({
+      operation: 'translation-grading',
+      model,
+      startedAt,
+      stage: 'request',
+      error,
+      retried: retriedUnavailable,
+    });
+    if (isGeminiTimeout(error)) {
       return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử chấm lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
     }
     return send(res, 502, { error: 'Máy chủ không kết nối được Gemini. Hãy thử lại; nếu lỗi lặp lại, kiểm tra Vercel Function Logs.' });
@@ -180,10 +198,29 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
       try {
         providerStatus = (await upstream.json()).error?.status || providerStatus;
       } catch (error) {
-        console.error('Could not parse Gemini grading error response:', error.message);
+        logGeminiFailure({
+          operation: 'translation-grading',
+          model,
+          startedAt,
+          stage: 'error-response-body',
+          error,
+          status: upstream.status,
+          retried: retriedUnavailable,
+        });
+        if (isGeminiTimeout(error)) {
+          return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử chấm lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
+        }
       }
     }
-    console.error('Gemini translation grading returned status:', upstream.status, providerStatus, retriedUnavailable ? 'after retry' : '');
+    logGeminiFailure({
+      operation: 'translation-grading',
+      model,
+      startedAt,
+      stage: 'http-response',
+      status: upstream.status,
+      providerStatus,
+      retried: retriedUnavailable,
+    });
     const status = upstream.status === 503 ? 503 : 502;
     return send(res, status, { error: geminiFailureMessage(upstream.status, providerStatus) });
   }
@@ -196,12 +233,30 @@ Giới hạn điểm: accuracy 0-30, lexis 0-20, collocation 0-15, fluency 0-25,
       .join('');
     result = JSON.parse(responseText || '');
   } catch (error) {
-    console.error('Gemini translation grading returned invalid JSON:', error.message);
+    logGeminiFailure({
+      operation: 'translation-grading',
+      model,
+      startedAt,
+      stage: 'response-body',
+      error,
+      status: upstream.status,
+      retried: retriedUnavailable,
+    });
+    if (isGeminiTimeout(error)) {
+      return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử chấm lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
+    }
     return send(res, 502, { error: 'AI trả về kết quả không hợp lệ. Vui lòng thử lại.' });
   }
 
   if (!validateResult(result, indices)) {
-    console.error('Gemini translation grading returned an unexpected result shape.');
+    logGeminiFailure({
+      operation: 'translation-grading',
+      model,
+      startedAt,
+      stage: 'result-validation',
+      status: upstream.status,
+      retried: retriedUnavailable,
+    });
     return send(res, 502, { error: 'AI trả về kết quả thiếu hoặc không đúng định dạng.' });
   }
   return send(res, 200, result);

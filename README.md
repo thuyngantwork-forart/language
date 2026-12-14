@@ -36,7 +36,7 @@ Tab **Translation practice** cho phép chọn chiều Anh → Việt hoặc Vi�
 
 Tính khả dụng, quota và chi phí của Gemini phụ thuộc model và tài khoản Google AI Studio; xem [giá Gemini API](https://ai.google.dev/gemini-api/docs/pricing). API chấm bài yêu cầu đăng nhập bằng tài khoản trong **Settings → Đồng bộ đa thiết bị**. Endpoint kiểm tra phiên Supabase trước khi gọi Gemini; API key Gemini chỉ được đọc ở server.
 
-Hai API Gemini được cấu hình thời lượng tối đa 60 giây; yêu cầu Gemini tự dừng sau 45 giây để trả thông báo timeout thay vì để function bị Vercel ngắt đột ngột. API chấm bài tự thử lại một lần khi Gemini trả `503 UNAVAILABLE`. Nếu lỗi vẫn tiếp tục, kiểm tra **Vercel → Deployments → Function Logs** để xem nguyên nhân.
+Hai API Gemini được cấu hình thời lượng tối đa 60 giây; yêu cầu Gemini tự dừng sau 45 giây để trả thông báo timeout thay vì để function bị Vercel ngắt đột ngột. API chấm bài tự thử lại một lần khi Gemini trả `503 UNAVAILABLE`. Function Logs ghi mỗi lỗi Gemini dưới dạng JSON, gồm tác vụ, giai đoạn (request/response/validation), model, thời lượng, HTTP/provider status và mã lỗi nếu có; nội dung bài dịch không được ghi. Nếu lỗi vẫn tiếp tục, lọc `gemini.request.failed` trong **Vercel → Deployments → Function Logs** để xem nguyên nhân.
 
 Nếu API báo thiếu `GEMINI_API_KEY`, kiểm tra biến này đã được gán cho môi trường **Production** trong đúng Vercel project chưa, sau đó redeploy. Vercel chỉ đưa biến môi trường vào deployment mới.
 
@@ -107,7 +107,7 @@ Sau đó:
 
 1. Trong Supabase, bật **Realtime** cho bảng `language_journey_data`.
 2. Trong **Authentication → URL Configuration**, đặt Site URL là URL triển khai và thêm URL đó vào danh sách Redirect URLs.
-3. Mở ứng dụng, vào **Settings → Đồng bộ đa thiết bị**, tạo tài khoản hoặc đăng nhập. Nếu bật xác nhận email, hãy xác nhận trước khi đăng nhập.
+3. Mở ứng dụng, vào **Settings → Đồng bộ đa thiết bị**, chọn **Register** để tạo tài khoản hoặc đăng nhập bằng email. Nếu quên mật khẩu, chọn **Forgot password?**; nếu bật xác nhận email, hãy xác nhận trước khi đăng nhập.
 4. Trên thiết bị khác, chỉ cần mở ứng dụng và đăng nhập cùng tài khoản.
 
 Khi kết nối tài khoản lần đầu, nếu thiết bị đã có dữ liệu trên cloud thì dữ liệu cloud được tải xuống; dữ liệu cũ trên thiết bị được giữ làm bản sao lưu cục bộ. Khi đăng xuất, dữ liệu tài khoản được giữ trong bản sao lưu cục bộ nhưng xóa khỏi màn hình để không lộ cho người dùng tiếp theo trên cùng thiết bị. Nếu hai thiết bị sửa dữ liệu đồng thời, ứng dụng sẽ yêu cầu chọn phiên bản cần giữ để tránh ghi đè âm thầm. Vẫn nên xuất JSON định kỳ để có bản sao lưu độc lập.

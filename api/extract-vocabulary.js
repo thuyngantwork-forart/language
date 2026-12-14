@@ -7,6 +7,7 @@ const VOCAB_FIELDS = [
   'context', 'mistakes', 'difficulty', 'wordFormation', 'prefix', 'suffix', 'plural',
   'conjugation',
 ];
+const { isGeminiTimeout, logGeminiFailure } = require('../lib/gemini-log');
 
 function send(res, status, payload) {
   res.status(status);
@@ -100,8 +101,9 @@ Chỉ trả về JSON, không markdown:
 {"level":"B1","topic":"Education & Learning","summary":"nhận xét ngắn bằng tiếng Việt","vocab":[{"word":"","pos":"","topic":"","cefr":"","meaningEn":"","meaningVi":"","pronunciation":"","wordFamilies":"","collocations":"","synonyms":"","antonyms":"","relatedWords":"","example":"","translation":"","context":"","mistakes":"","difficulty":"Medium","wordFormation":"","prefix":"","suffix":"","plural":"","conjugation":""}]}`;
 
   let upstream;
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const startedAt = Date.now();
   try {
-    const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
     upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
@@ -113,9 +115,14 @@ Chỉ trả về JSON, không markdown:
       signal: AbortSignal.timeout(45000),
     });
   } catch (error) {
-    const code = error.cause?.code || error.code || '';
-    console.error('Gemini vocabulary extraction request failed:', error.name || 'network error', code, error.message);
-    if (error.name === 'TimeoutError' || error.name === 'AbortError' || code === 'UND_ERR_CONNECT_TIMEOUT') {
+    logGeminiFailure({
+      operation: 'vocabulary-extraction',
+      model,
+      startedAt,
+      stage: 'request',
+      error,
+    });
+    if (isGeminiTimeout(error)) {
       return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
     }
     return send(res, 502, { error: 'Máy chủ không kết nối được Gemini. Hãy thử lại; nếu lỗi lặp lại, kiểm tra Vercel Function Logs.' });
@@ -126,9 +133,26 @@ Chỉ trả về JSON, không markdown:
     try {
       providerStatus = (await upstream.json()).error?.status || '';
     } catch (error) {
-      console.error('Could not parse Gemini vocabulary error response:', error.message);
+      logGeminiFailure({
+        operation: 'vocabulary-extraction',
+        model,
+        startedAt,
+        stage: 'error-response-body',
+        error,
+        status: upstream.status,
+      });
+      if (isGeminiTimeout(error)) {
+        return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
+      }
     }
-    console.error('Gemini vocabulary extraction returned status:', upstream.status, providerStatus);
+    logGeminiFailure({
+      operation: 'vocabulary-extraction',
+      model,
+      startedAt,
+      stage: 'http-response',
+      status: upstream.status,
+      providerStatus,
+    });
     return send(res, 502, { error: geminiFailureMessage(upstream.status) });
   }
 
@@ -138,11 +162,27 @@ Chỉ trả về JSON, không markdown:
     const responseText = payload.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('');
     extracted = normalizeVocabulary(JSON.parse(responseText || ''));
   } catch (error) {
-    console.error('Gemini vocabulary extraction returned invalid JSON:', error.message);
+    logGeminiFailure({
+      operation: 'vocabulary-extraction',
+      model,
+      startedAt,
+      stage: 'response-body',
+      error,
+      status: upstream.status,
+    });
+    if (isGeminiTimeout(error)) {
+      return send(res, 504, { error: 'Gemini không phản hồi trong 45 giây. Hãy thử lại; nếu lỗi lặp lại, kiểm tra trạng thái Gemini và Vercel Function Logs.' });
+    }
     return send(res, 502, { error: 'AI trả về danh sách từ không hợp lệ. Vui lòng thử lại.' });
   }
   if (!extracted) {
-    console.error('Gemini vocabulary extraction returned an unexpected result shape.');
+    logGeminiFailure({
+      operation: 'vocabulary-extraction',
+      model,
+      startedAt,
+      stage: 'result-validation',
+      status: upstream.status,
+    });
     return send(res, 502, { error: 'AI trả về danh sách từ thiếu hoặc không đúng định dạng.' });
   }
   return send(res, 200, extracted);
